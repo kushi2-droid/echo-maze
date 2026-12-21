@@ -9,6 +9,7 @@ Record every third-party script, shader, model, texture, font, or audio asset im
 | `Assets/EchoMaze/Scripts/Config/PlayerConfig.cs` | `Welding---GameDevTv-2023-Jam` — Copyright (c) 2023 Hamza Ezzaoui Rahali | `Assets/Scripts/Controller/PlayerSettings.cs` | MIT | Design pattern adapted (new minimal Unity 6 ScriptableObject with Echo Maze speeds & noise cadences). |
 | `Assets/EchoMaze/Scripts/Player/PlayerController.cs` | `Welding---GameDevTv-2023-Jam` — Copyright (c) 2023 Hamza Ezzaoui Rahali | `Assets/Scripts/Controller/FPController.cs` | MIT | Crouch headroom cast & pitch-clamp pattern adapted for Unity 6 `CharacterController`, Input System, and `NoiseSystem.Emit`. |
 | `Assets/EchoMaze/Scripts/UI/EchoCooldownHUD.cs` | `Welding---GameDevTv-2023-Jam` — Copyright (c) 2023 Hamza Ezzaoui Rahali | `Assets/Scripts/UI/RadialProgressBar.cs` | MIT | `Image.Type.Filled` / `Radial360` idea adapted to reflect normalized echo/cooldown state. |
+| `Assets/EchoMaze/Scripts/Entity/EntityAI.cs` | `UnitySensorySystem` — ntk4 | `Assets/SensorySystem/Scripts/Sensor.cs`, `SensoryObjects.cs` | Apache-2.0 | Awareness/cooldown decay concept adapted (modified: noise-only hearing via `NoiseSystem.Emit`, NavMesh FSM, no player Transform tracking). |
 
 *(No third-party audio, textures, models, or shaders were copied. `EchoSurface.shader` and the procedural clap sound are original for Echo Maze.)*
 

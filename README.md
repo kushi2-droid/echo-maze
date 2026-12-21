@@ -7,13 +7,14 @@ A first-person psychological horror game in **Unity `6000.7.1f1` (URP `17.7.0`, 
 - **Primary target:** WebGL via GitHub Pages — `https://kushi2-droid.github.io/echo-maze/`
 - **Secondary target:** PC (Windows 64-bit)
 
-## Current Status — Milestone 1 (Playable Test Maze)
+## Current Status — Milestone 2 (Entity AI & Spatial Audio)
 
 - Darkness, shadow-occluded URP echo pulse (**10 s visible**, **15 m range**, **40 s cooldown**), **1.5 m** faint touch glow
 - First-person movement (`WASD`, mouse look, `Shift` sprint, `Left Ctrl` crouch with headroom check)
-- Single noise event bus (`NoiseSystem.Emit(position, loudness)`)
-- Circular cooldown ring HUD & pause overlay (`Esc` / `P`, click canvas to re-lock pointer on WebGL)
-- PlayMode tests: **5/5 passing** (`EchoTimingTests`)
+- Sound-hunting entity AI (`Dormant`, `Investigating`, `Searching`, `Hunting`, `Returning`) driven solely by `NoiseSystem.Emit(position, loudness)` + ≤ 1 m line-of-sight catch
+- Baked `NavMeshSurface` (`com.unity.ai.navigation@2.0.17`), tall dark silhouette (occluded behind walls), WebGL-safe 3D spatial procedural audio (breathing, footsteps, scratching) + quiet directional exit hum
+- Circular cooldown ring HUD, pause overlay (`Esc` / `P`, click canvas to re-lock pointer on WebGL), temporary caught reset banner
+- PlayMode tests: **13/13 passing** (`EchoTimingTests` + `EntityAITests`)
 
 See [DEVELOPMENT_ROADMAP.md](DEVELOPMENT_ROADMAP.md) for Milestones 2–6, [REFERENCES.md](REFERENCES.md) for analyzed reference repos, and [ASSET_CREDITS.md](ASSET_CREDITS.md) for third-party attribution.
 

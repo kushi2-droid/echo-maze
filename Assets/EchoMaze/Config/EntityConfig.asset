@@ -1,0 +1,48 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: aa94036e6eec25c4ba5360b6c421df2d, type: 3}
+  m_Name: EntityConfig
+  m_EditorClassIdentifier: EchoMaze.Runtime::EchoMaze.EntityConfig
+  patrolSpeed: 1.6
+  investigateSpeed: 2.6
+  searchSpeed: 2
+  huntSpeed: 4.5
+  returnSpeed: 2
+  arrivalDistance: 0.75
+  baseHearingMultiplier: 1
+  maxHearingMultiplier: 1.5
+  wallAttenuationFactor: 0.8
+  huntTriggerDistance: 12
+  huntMinLoudness: 12
+  escalationWindowSeconds: 8
+  noisesToEscalate: 2
+  investigatePauseSeconds: 0.6
+  searchDurationSeconds: 7.5
+  searchRadius: 4.5
+  huntMaxTimeWithoutNoise: 6
+  patrolWaitSeconds: 2
+  catchRadius: 1
+  obstacleMask:
+    serializedVersion: 2
+    m_Bits: 4294967295
+  eyeHeight: 1.6
+  breathingMaxDistance: 18
+  breathingBaseVolume: 0.16
+  breathingHuntVolume: 0.36
+  footstepMaxDistance: 24
+  footstepVolume: 0.45
+  footstepIntervalWalk: 0.72
+  footstepIntervalHunt: 0.38
+  scratchMaxDistance: 22
+  scratchVolume: 0.32
+  scratchMinInterval: 4.5
+  scratchMaxInterval: 9
