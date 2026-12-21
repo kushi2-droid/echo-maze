@@ -49,6 +49,9 @@ namespace EchoMaze
         private bool _hasTarget;
         private bool _caughtThisContact;
         private float _simTime;
+        private float _searchDurationBonus;
+        private float _patrolBiasWeight;
+        private Vector3? _biasedPatrolTarget;
         private readonly Queue<float> _recentNoiseTimes = new Queue<float>();
         private readonly Collider[] _catchBuffer = new Collider[8];
         private System.Random _rng = new System.Random(9001);
@@ -298,23 +301,36 @@ namespace EchoMaze
             return false;
         }
 
+        public float EffectiveSearchDuration => config != null ? config.searchDurationSeconds + _searchDurationBonus : 0f;
+        public float PatrolBiasWeight => _patrolBiasWeight;
+        public Vector3? BiasedPatrolTarget => _biasedPatrolTarget;
+
         private void UpdateDormant(float dt)
         {
-            if (patrolPoints == null || patrolPoints.Length == 0)
-            {
-                return;
-            }
-
             if (!_hasTarget)
             {
                 _patrolWaitTimer -= dt;
                 if (_patrolWaitTimer <= 0f)
                 {
-                    Transform wp = patrolPoints[_patrolIndex % patrolPoints.Length];
-                    _patrolIndex = (_patrolIndex + 1) % patrolPoints.Length;
-                    if (wp != null)
+                    if (_biasedPatrolTarget.HasValue && _patrolBiasWeight > 0f && _rng.NextDouble() < _patrolBiasWeight)
                     {
-                        SetDestination(wp.position, config.patrolSpeed);
+                        Vector3 zone = _biasedPatrolTarget.Value;
+                        if (HasActiveAgent() && NavMesh.SamplePosition(zone, out NavMeshHit hit, 3.0f, NavMesh.AllAreas))
+                        {
+                            zone = hit.position;
+                        }
+                        SetDestination(zone, config.patrolSpeed);
+                        return;
+                    }
+
+                    if (patrolPoints != null && patrolPoints.Length > 0)
+                    {
+                        Transform wp = patrolPoints[_patrolIndex % patrolPoints.Length];
+                        _patrolIndex = (_patrolIndex + 1) % patrolPoints.Length;
+                        if (wp != null)
+                        {
+                            SetDestination(wp.position, config.patrolSpeed);
+                        }
                     }
                 }
             }
@@ -378,7 +394,7 @@ namespace EchoMaze
 
         private void EnterSearching()
         {
-            SearchTimeRemaining = config.searchDurationSeconds;
+            SearchTimeRemaining = config.searchDurationSeconds + _searchDurationBonus;
             TransitionTo(EntityState.Searching);
             SetDestination(PickSearchPointAround(LastNoisePosition), config.searchSpeed);
         }
@@ -493,6 +509,22 @@ namespace EchoMaze
         {
             float max = config != null ? config.maxHearingMultiplier : 1.5f;
             HearingMultiplier = Mathf.Clamp(multiplier, 0.5f, max);
+        }
+
+        /// <summary>
+        /// Applies capped deterministic adaptation values computed from past NoiseSystem events.
+        /// Never receives the player's live transform.
+        /// </summary>
+        public void SetAdaptationModifiers(
+            float hearingMultiplier,
+            float searchDurationBonusSeconds,
+            float patrolBiasWeight,
+            Vector3? coarseHotZoneTarget)
+        {
+            SetHearingMultiplier(hearingMultiplier);
+            _searchDurationBonus = Mathf.Max(0f, searchDurationBonusSeconds);
+            _patrolBiasWeight = Mathf.Clamp01(patrolBiasWeight);
+            _biasedPatrolTarget = coarseHotZoneTarget;
         }
     }
 }
