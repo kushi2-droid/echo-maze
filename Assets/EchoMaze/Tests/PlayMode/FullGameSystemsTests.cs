@@ -204,5 +204,51 @@ namespace EchoMaze.Tests
             Object.DestroyImmediate(cfg);
             NoiseSystem.ClearListeners();
         }
+
+        [Test]
+        public void MobileControls_ToggleAndActionButtons_WorkCleanly()
+        {
+            var host = new GameObject("MobileTest");
+            var echoCfg = ScriptableObject.CreateInstance<EchoConfig>();
+            var noiseCfg = ScriptableObject.CreateInstance<NoiseConfig>();
+            var echo = host.AddComponent<EchoController>();
+            echo.Configure(echoCfg, noiseCfg, host.transform, null, null, null);
+
+            var mobile = host.AddComponent<MobileControlsUI>();
+            var dpad = new GameObject("DPad");
+            var actions = new GameObject("Actions");
+            var pauseBtn = new GameObject("PauseBtn");
+            var hint = new GameObject("Hint");
+
+            mobile.Configure(null, echo, null, null, null, dpad, actions, pauseBtn, hint, null, null, null, null, null, null, null, null);
+            mobile.SetControlsEnabled(true);
+            Assert.IsTrue(mobile.ControlsEnabled);
+            Assert.IsTrue(dpad.activeSelf);
+            Assert.IsTrue(actions.activeSelf);
+            Assert.IsFalse(hint.activeSelf);
+
+            mobile.OnToggleSprint();
+            Assert.IsTrue(mobile.SprintToggled);
+            Assert.IsFalse(mobile.CrouchToggled);
+
+            mobile.OnToggleCrouch();
+            Assert.IsFalse(mobile.SprintToggled);
+            Assert.IsTrue(mobile.CrouchToggled);
+
+            mobile.OnFlashClicked();
+            Assert.AreEqual(EchoState.Visible, echo.State, "Flash button must trigger the echo pulse.");
+
+            mobile.SetControlsEnabled(false);
+            Assert.IsFalse(dpad.activeSelf);
+            Assert.IsTrue(hint.activeSelf);
+
+            Object.DestroyImmediate(dpad);
+            Object.DestroyImmediate(actions);
+            Object.DestroyImmediate(pauseBtn);
+            Object.DestroyImmediate(hint);
+            Object.DestroyImmediate(host);
+            Object.DestroyImmediate(echoCfg);
+            Object.DestroyImmediate(noiseCfg);
+        }
     }
 }

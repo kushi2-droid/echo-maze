@@ -1,12 +1,18 @@
 using UnityEngine;
+using UnityEngine.EventSystems;
 using UnityEngine.InputSystem;
+using UnityEngine.InputSystem.EnhancedTouch;
+using Touch = UnityEngine.InputSystem.EnhancedTouch.Touch;
 
 namespace EchoMaze
 {
     /// <summary>
     /// First-person movement using Unity Input System and CharacterController.
-    /// Supports locked mouse look AND drag-to-look fallback when pointer lock is unavailable
-    /// (e.g. restricted WebGL contexts/iframes). Emits movement & wall bumps via NoiseSystem.Emit.
+    /// Supports:
+    ///   - Desktop keyboard WASD + locked mouse look
+    ///   - WebGL drag-to-look fallback when pointer lock is unavailable
+    ///   - Simultaneous mobile multi-touch (virtual D-Pad + swipe anywhere off-UI to look)
+    /// Emits movement & wall bumps solely through NoiseSystem.Emit.
     /// Crouch/pitch/config structure adapted from Welding (FPController.cs, MIT, Hamza Ezzaoui Rahali).
     /// </summary>
     [RequireComponent(typeof(CharacterController))]
@@ -29,16 +35,30 @@ namespace EchoMaze
         private float _collisionNoiseTimer;
         private float _currentHeight;
 
+        private Vector2 _virtualMove;
+        private bool _virtualSprint;
+        private bool _virtualCrouch;
+        private int _lookFingerId = -1;
+        private Vector2 _lastTouchPos;
+
+        private void OnEnable()
+        {
+            EnhancedTouchSupport.Enable();
+        }
+
+        private void OnDisable()
+        {
+            EnhancedTouchSupport.Disable();
+            _lookFingerId = -1;
+        }
+
         private void Awake()
         {
             _controller = GetComponent<CharacterController>();
             if (cameraPivot == null)
             {
                 Camera childCam = GetComponentInChildren<Camera>();
-                if (childCam != null)
-                {
-                    cameraPivot = childCam.transform;
-                }
+                if (childCam != null) cameraPivot = childCam.transform;
             }
 
             if (playerConfig != null)
@@ -60,13 +80,14 @@ namespace EchoMaze
             if (playerConfig != null)
             {
                 _currentHeight = playerConfig.standingHeight;
-                if (_controller == null)
-                {
-                    _controller = GetComponent<CharacterController>();
-                }
+                if (_controller == null) _controller = GetComponent<CharacterController>();
                 ApplyCapsuleHeight(_currentHeight);
             }
         }
+
+        public void SetVirtualMove(Vector2 input) => _virtualMove = input;
+        public void SetVirtualSprint(bool sprint) => _virtualSprint = sprint;
+        public void SetVirtualCrouch(bool crouch) => _virtualCrouch = crouch;
 
         public void SetControlEnabled(bool enabled)
         {
@@ -76,15 +97,14 @@ namespace EchoMaze
                 IsMoving = false;
                 IsSprinting = false;
                 CurrentSpeed = 0f;
+                _virtualMove = Vector2.zero;
+                _lookFingerId = -1;
             }
         }
 
         public void TeleportTo(Vector3 position, float yawDegrees)
         {
-            if (_controller == null)
-            {
-                _controller = GetComponent<CharacterController>();
-            }
+            if (_controller == null) _controller = GetComponent<CharacterController>();
 
             bool wasEnabled = _controller.enabled;
             _controller.enabled = false;
@@ -92,10 +112,8 @@ namespace EchoMaze
             _pitch = 0f;
             _verticalVelocity = 0f;
             _stepTimer = 0f;
-            if (cameraPivot != null)
-            {
-                cameraPivot.localRotation = Quaternion.identity;
-            }
+            _lookFingerId = -1;
+            if (cameraPivot != null) cameraPivot.localRotation = Quaternion.identity;
             _controller.enabled = wasEnabled;
         }
 
@@ -111,37 +129,88 @@ namespace EchoMaze
                 _collisionNoiseTimer -= Time.deltaTime;
             }
 
-            UpdateLook();
+            if (!UpdateMultiTouchLook())
+            {
+                UpdateMouseLook();
+            }
+
             UpdateCrouch();
             UpdateMovementAndNoise();
         }
 
-        private void UpdateLook()
+        private bool UpdateMultiTouchLook()
         {
-            Mouse mouse = Mouse.current;
-            if (mouse == null)
+            if (!EnhancedTouchSupport.enabled || Touch.activeTouches.Count == 0)
             {
-                return;
+                _lookFingerId = -1;
+                return false;
             }
 
-            bool locked = Cursor.lockState == CursorLockMode.Locked;
-            // Fallback: when pointer lock is unavailable/unengaged, hold left or right mouse button and drag to look
-            bool dragFallback = !locked && (mouse.leftButton.isPressed || mouse.rightButton.isPressed);
+            bool foundLookFinger = false;
+            var activeTouches = Touch.activeTouches;
+            for (int i = 0; i < activeTouches.Count; i++)
+            {
+                Touch t = activeTouches[i];
 
-            if (!locked && !dragFallback)
+                if (t.phase == UnityEngine.InputSystem.TouchPhase.Began)
+                {
+                    bool overUI = EventSystem.current != null && EventSystem.current.IsPointerOverGameObject(t.touchId);
+                    if (_lookFingerId == -1 && !overUI)
+                    {
+                        _lookFingerId = t.touchId;
+                        _lastTouchPos = t.screenPosition;
+                        foundLookFinger = true;
+                    }
+                }
+                else if (t.touchId == _lookFingerId)
+                {
+                    foundLookFinger = true;
+                    if (t.phase == UnityEngine.InputSystem.TouchPhase.Moved || t.phase == UnityEngine.InputSystem.TouchPhase.Stationary)
+                    {
+                        Vector2 delta = t.screenPosition - _lastTouchPos;
+                        _lastTouchPos = t.screenPosition;
+                        ApplyLookDelta(delta, playerConfig.mouseSensitivity * 1.45f);
+                    }
+                    else if (t.phase == UnityEngine.InputSystem.TouchPhase.Ended || t.phase == UnityEngine.InputSystem.TouchPhase.Canceled)
+                    {
+                        _lookFingerId = -1;
+                    }
+                }
+            }
+
+            if (!foundLookFinger)
+            {
+                _lookFingerId = -1;
+            }
+
+            return foundLookFinger;
+        }
+
+        private void UpdateMouseLook()
+        {
+            Mouse mouse = Mouse.current;
+            if (mouse == null) return;
+
+            bool locked = Cursor.lockState == CursorLockMode.Locked;
+            bool dragFallback = !locked && (mouse.leftButton.isPressed || mouse.rightButton.isPressed);
+            if (!locked && !dragFallback) return;
+
+            if (dragFallback && EventSystem.current != null && EventSystem.current.IsPointerOverGameObject())
             {
                 return;
             }
 
             Vector2 delta = mouse.delta.ReadValue();
-            if (delta.sqrMagnitude < 0.0001f)
-            {
-                return;
-            }
+            if (delta.sqrMagnitude < 0.0001f) return;
 
             float sens = playerConfig.mouseSensitivity * (dragFallback ? 1.6f : 1.0f);
-            transform.Rotate(Vector3.up, delta.x * sens);
-            _pitch = Mathf.Clamp(_pitch - delta.y * sens, playerConfig.minPitch, playerConfig.maxPitch);
+            ApplyLookDelta(delta, sens);
+        }
+
+        private void ApplyLookDelta(Vector2 delta, float sensitivity)
+        {
+            transform.Rotate(Vector3.up, delta.x * sensitivity);
+            _pitch = Mathf.Clamp(_pitch - delta.y * sensitivity, playerConfig.minPitch, playerConfig.maxPitch);
             if (cameraPivot != null)
             {
                 cameraPivot.localRotation = Quaternion.Euler(_pitch, 0f, 0f);
@@ -151,7 +220,7 @@ namespace EchoMaze
         private void UpdateCrouch()
         {
             Keyboard kb = Keyboard.current;
-            bool wantsCrouch = kb != null && kb.leftCtrlKey.isPressed;
+            bool wantsCrouch = _virtualCrouch || (kb != null && kb.leftCtrlKey.isPressed);
 
             if (!wantsCrouch && IsCrouching)
             {
@@ -186,8 +255,8 @@ namespace EchoMaze
         private void UpdateMovementAndNoise()
         {
             Keyboard kb = Keyboard.current;
-            Vector2 moveInput = Vector2.zero;
-            bool wantsSprint = false;
+            Vector2 moveInput = _virtualMove;
+            bool wantsSprint = _virtualSprint;
 
             if (kb != null)
             {
@@ -195,13 +264,10 @@ namespace EchoMaze
                 if (kb.sKey.isPressed || kb.downArrowKey.isPressed) moveInput.y -= 1f;
                 if (kb.dKey.isPressed || kb.rightArrowKey.isPressed) moveInput.x += 1f;
                 if (kb.aKey.isPressed || kb.leftArrowKey.isPressed) moveInput.x -= 1f;
-                wantsSprint = kb.leftShiftKey.isPressed;
+                if (kb.leftShiftKey.isPressed) wantsSprint = true;
             }
 
-            if (moveInput.sqrMagnitude > 1f)
-            {
-                moveInput.Normalize();
-            }
+            if (moveInput.sqrMagnitude > 1f) moveInput.Normalize();
 
             IsMoving = moveInput.sqrMagnitude > 0.001f;
             IsSprinting = IsMoving && wantsSprint && !IsCrouching;
@@ -212,14 +278,10 @@ namespace EchoMaze
 
             Vector3 planar = (transform.right * moveInput.x + transform.forward * moveInput.y) * targetSpeed;
 
-            if (_controller.isGrounded && _verticalVelocity < 0f)
-            {
-                _verticalVelocity = -2f;
-            }
+            if (_controller.isGrounded && _verticalVelocity < 0f) _verticalVelocity = -2f;
             _verticalVelocity += playerConfig.gravity * Time.deltaTime;
 
-            Vector3 velocity = new Vector3(planar.x, _verticalVelocity, planar.z);
-            _controller.Move(velocity * Time.deltaTime);
+            _controller.Move(new Vector3(planar.x, _verticalVelocity, planar.z) * Time.deltaTime);
 
             Vector3 horizontalVel = _controller.velocity;
             horizontalVel.y = 0f;
@@ -238,7 +300,8 @@ namespace EchoMaze
                     float radius = IsCrouching
                         ? noiseConfig.crouchRadius
                         : (IsSprinting ? noiseConfig.sprintRadius : noiseConfig.walkRadius);
-                    NoiseSystem.Emit(transform.position, radius);
+                    NoiseKind kind = IsCrouching ? NoiseKind.Crouch : (IsSprinting ? NoiseKind.Sprint : NoiseKind.Walk);
+                    NoiseSystem.Emit(transform.position, radius, kind, false);
                 }
             }
             else
@@ -249,21 +312,14 @@ namespace EchoMaze
 
         private void OnControllerColliderHit(ControllerColliderHit hit)
         {
-            if (playerConfig == null || noiseConfig == null || _collisionNoiseTimer > 0f || !ControlEnabled)
-            {
-                return;
-            }
-
-            if (Mathf.Abs(hit.normal.y) > 0.5f)
-            {
-                return;
-            }
+            if (playerConfig == null || noiseConfig == null || _collisionNoiseTimer > 0f || !ControlEnabled) return;
+            if (Mathf.Abs(hit.normal.y) > 0.5f) return;
 
             Vector3 horizontalVel = _controller.velocity;
             horizontalVel.y = 0f;
             if (horizontalVel.magnitude >= playerConfig.collisionNoiseMinSpeed)
             {
-                NoiseSystem.Emit(hit.point, noiseConfig.collisionRadius);
+                NoiseSystem.Emit(hit.point, noiseConfig.collisionRadius, NoiseKind.Collision, false);
                 _collisionNoiseTimer = playerConfig.collisionNoiseCooldown;
             }
         }

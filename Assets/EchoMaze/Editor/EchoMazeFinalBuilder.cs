@@ -171,8 +171,9 @@ namespace EchoMaze.Editor
             // Player rig
             var (playerCtrl, echoCtrl) = BuildPlayerRig(playerConfig, echoConfig, noiseConfig);
 
-            // Final Entity (gaunt void-black humanoid + Watcher + Stalker + Mimicry)
-            var (entityAI, watcherCtrl, mimicSys) = BuildEntity(entityConfig, entityMat, echoCtrl);
+            // Final Entity (Blender EchoCreature.fbx gaunt void-black humanoid + Watcher + Stalker + Mimicry)
+            GameObject creatureFbx = ConfigureAndLoadCreatureFbx("Assets/EchoMaze/Models/EchoCreature.fbx");
+            var (entityAI, watcherCtrl, mimicSys) = BuildEntity(entityConfig, entityMat, echoCtrl, creatureFbx);
 
             // Hybrid Procedural Maze + Runtime NavMeshSurface
             GameObject mazeGo = new GameObject("MazeSystem");
@@ -193,8 +194,8 @@ namespace EchoMaze.Editor
                 sessionConfig, pauseController, playerCtrl, echoCtrl,
                 entityAI, watcherCtrl, mimicSys, adaptiveTracker, mazeGen);
 
-            // Complete UI (Main Menu, HUD, Pause, Game Over, Victory, Fade Veil)
-            BuildUI(sessionManager, pauseController, echoCtrl, mazeGen, ringSprite);
+            // Complete UI (Main Menu, HUD + Mobile D-Pad/Flash, Pause, Game Over, Victory, Fade Veil)
+            BuildUI(sessionManager, pauseController, playerCtrl, echoCtrl, mazeGen, ringSprite);
 
             EditorSceneManager.SaveScene(scene, ScenePath);
 
@@ -276,10 +277,37 @@ namespace EchoMaze.Editor
             return (pCtrl, eCtrl);
         }
 
+        private static GameObject ConfigureAndLoadCreatureFbx(string assetPath)
+        {
+            if (!File.Exists(assetPath))
+            {
+                Debug.LogWarning($"[EchoMaze] Blender creature FBX not found at {assetPath}; using procedural fallback.");
+                return null;
+            }
+
+            AssetDatabase.ImportAsset(assetPath, ImportAssetOptions.ForceUpdate);
+            ModelImporter importer = AssetImporter.GetAtPath(assetPath) as ModelImporter;
+            if (importer != null)
+            {
+                importer.globalScale = 1f;
+                importer.useFileScale = true;
+                importer.materialImportMode = ModelImporterMaterialImportMode.None;
+                importer.animationType = ModelImporterAnimationType.Generic;
+                importer.optimizeGameObjects = false;
+                importer.importAnimation = true;
+                importer.SaveAndReimport();
+            }
+
+            GameObject fbx = AssetDatabase.LoadAssetAtPath<GameObject>(assetPath);
+            Debug.Log($"[EchoMaze] Loaded Blender creature FBX: {(fbx != null ? fbx.name : "NULL")}");
+            return fbx;
+        }
+
         private static (EntityAI, CorridorWatcherController, EchoMimicSystem) BuildEntity(
             EntityConfig config,
             Material voidMat,
-            EchoController echoCtrl)
+            EchoController echoCtrl,
+            GameObject creatureFbx)
         {
             GameObject entity = new GameObject("Entity");
             entity.transform.position = new Vector3(24f, 0f, 24f);
@@ -294,7 +322,7 @@ namespace EchoMaze.Editor
             agent.autoBraking = true;
 
             CreatureAnimator animator = entity.AddComponent<CreatureAnimator>();
-            animator.Initialize(voidMat);
+            animator.Initialize(voidMat, creatureFbx);
 
             EntityProceduralAudio audioDriver = entity.AddComponent<EntityProceduralAudio>();
             EchoMimicSystem mimic = entity.AddComponent<EchoMimicSystem>();
@@ -310,6 +338,7 @@ namespace EchoMaze.Editor
         private static void BuildUI(
             GameSessionManager session,
             GamePauseController pauseController,
+            PlayerController playerCtrl,
             EchoController echoCtrl,
             MazeGeneratorRuntime mazeGen,
             Sprite ringSprite)
@@ -364,17 +393,27 @@ namespace EchoMaze.Editor
                 pips[i] = pip;
             }
 
-            // Bottom-right Echo / Cooldown ring
+            // Bottom-right tappable Flash / Echo Time Countdown Ring button
             GameObject ringRoot = new GameObject("EchoRingContainer");
             ringRoot.transform.SetParent(hudRoot.transform, false);
             RectTransform ringRt = ringRoot.AddComponent<RectTransform>();
             ringRt.anchorMin = new Vector2(1f, 0f);
             ringRt.anchorMax = new Vector2(1f, 0f);
             ringRt.pivot = new Vector2(1f, 0f);
-            ringRt.anchoredPosition = new Vector2(-42f, 42f);
-            ringRt.sizeDelta = new Vector2(132f, 132f);
+            ringRt.anchoredPosition = new Vector2(-38f, 38f);
+            ringRt.sizeDelta = new Vector2(156f, 156f);
 
-            Image bgImg = CreatePanel("RingBackground", ringRoot.transform, new Color(0.14f, 0.20f, 0.22f, 0.55f));
+            // Invisible hit-target so tapping anywhere on the ring fires the Flash/Echo
+            Image ringHit = ringRoot.AddComponent<Image>();
+            ringHit.color = new Color(0.05f, 0.10f, 0.12f, 0.35f);
+            ringHit.sprite = ringSprite;
+            Button flashBtn = ringRoot.AddComponent<Button>();
+            ColorBlock flashColors = flashBtn.colors;
+            flashColors.highlightedColor = new Color(1f, 1f, 1f, 0.9f);
+            flashColors.pressedColor = new Color(0.65f, 0.92f, 0.96f, 1f);
+            flashBtn.colors = flashColors;
+
+            Image bgImg = CreatePanel("RingBackground", ringRoot.transform, new Color(0.14f, 0.20f, 0.22f, 0.60f));
             bgImg.sprite = ringSprite;
             bgImg.raycastTarget = false;
             StretchFull(bgImg.rectTransform);
@@ -389,11 +428,66 @@ namespace EchoMaze.Editor
             fillImg.raycastTarget = false;
             StretchFull(fillImg.rectTransform);
 
-            Text stateLabel = CreateText("StateLabel", ringRoot.transform, font, 16, new Vector2(0f, 12f), new Vector2(104f, 24f), "READY");
-            Text timerLabel = CreateText("TimerLabel", ringRoot.transform, font, 20, new Vector2(0f, -12f), new Vector2(104f, 28f), "SPACE");
+            Text stateLabel = CreateText("StateLabel", ringRoot.transform, font, 17, new Vector2(0f, 14f), new Vector2(118f, 26f), "FLASH");
+            Text timerLabel = CreateText("TimerLabel", ringRoot.transform, font, 22, new Vector2(0f, -14f), new Vector2(118f, 30f), "SPACE");
 
             EchoCooldownHUD cooldownHud = hudRoot.AddComponent<EchoCooldownHUD>();
             cooldownHud.Configure(echoCtrl, fillImg, stateLabel, timerLabel);
+
+            // Mobile Controls UI (auto-shows on touch/mobile/narrow viewports; toggleable in Pause)
+            MobileControlsUI mobileUI = hudRoot.AddComponent<MobileControlsUI>();
+            UnityEventTools.AddPersistentListener(flashBtn.onClick, mobileUI.OnFlashClicked);
+
+            // Mobile D-Pad (bottom-left)
+            GameObject dpadRoot = new GameObject("MobileDPad");
+            dpadRoot.transform.SetParent(hudRoot.transform, false);
+            RectTransform dpadRt = dpadRoot.AddComponent<RectTransform>();
+            dpadRt.anchorMin = new Vector2(0f, 0f);
+            dpadRt.anchorMax = new Vector2(0f, 0f);
+            dpadRt.pivot = new Vector2(0f, 0f);
+            dpadRt.anchoredPosition = new Vector2(36f, 36f);
+            dpadRt.sizeDelta = new Vector2(264f, 264f);
+
+            TouchHoldButton upBtn = CreateDPadButton("DPad_Up", dpadRoot.transform, font, new Vector2(0f, 88f), "▲");
+            TouchHoldButton downBtn = CreateDPadButton("DPad_Down", dpadRoot.transform, font, new Vector2(0f, -88f), "▼");
+            TouchHoldButton leftBtn = CreateDPadButton("DPad_Left", dpadRoot.transform, font, new Vector2(-88f, 0f), "◄");
+            TouchHoldButton rightBtn = CreateDPadButton("DPad_Right", dpadRoot.transform, font, new Vector2(88f, 0f), "►");
+
+            // Mobile Action Thumb Cluster (Run, Crouch, contextual Airlock Open) above Flash ring
+            GameObject actionRoot = new GameObject("MobileActions");
+            actionRoot.transform.SetParent(hudRoot.transform, false);
+            RectTransform actRt = actionRoot.AddComponent<RectTransform>();
+            actRt.anchorMin = new Vector2(1f, 0f);
+            actRt.anchorMax = new Vector2(1f, 0f);
+            actRt.pivot = new Vector2(1f, 0f);
+            actRt.anchoredPosition = new Vector2(-38f, 212f);
+            actRt.sizeDelta = new Vector2(210f, 150f);
+
+            Button runBtn = CreateTouchActionButton("RunButton", actionRoot.transform, font, new Vector2(-58f, -44f), new Vector2(96f, 52f), "RUN");
+            UnityEventTools.AddPersistentListener(runBtn.onClick, mobileUI.OnToggleSprint);
+
+            Button crouchBtn = CreateTouchActionButton("CrouchButton", actionRoot.transform, font, new Vector2(50f, -44f), new Vector2(106f, 52f), "CROUCH");
+            UnityEventTools.AddPersistentListener(crouchBtn.onClick, mobileUI.OnToggleCrouch);
+
+            Button openBtn = CreateTouchActionButton("OpenAirlockButton", actionRoot.transform, font, new Vector2(0f, 24f), new Vector2(198f, 58f), "OPEN AIRLOCK");
+            openBtn.GetComponent<Image>().color = new Color(0.24f, 0.50f, 0.54f, 0.88f);
+            UnityEventTools.AddPersistentListener(openBtn.onClick, mobileUI.OnOpenAirlockClicked);
+            openBtn.gameObject.SetActive(false);
+
+            // Top-right mobile Pause button (II)
+            GameObject pauseCornerGo = new GameObject("MobilePauseButton");
+            pauseCornerGo.transform.SetParent(hudRoot.transform, false);
+            Image pcImg = pauseCornerGo.AddComponent<Image>();
+            pcImg.color = new Color(0.10f, 0.16f, 0.18f, 0.65f);
+            RectTransform pcRt = pcImg.rectTransform;
+            pcRt.anchorMin = new Vector2(1f, 1f);
+            pcRt.anchorMax = new Vector2(1f, 1f);
+            pcRt.pivot = new Vector2(1f, 1f);
+            pcRt.anchoredPosition = new Vector2(-32f, -32f);
+            pcRt.sizeDelta = new Vector2(64f, 64f);
+            Button pauseCornerBtn = pauseCornerGo.AddComponent<Button>();
+            CreateText("Label", pauseCornerGo.transform, font, 24, Vector2.zero, new Vector2(64f, 64f), "II");
+            UnityEventTools.AddPersistentListener(pauseCornerBtn.onClick, mobileUI.OnPauseClicked);
 
             // Center prompt & toast
             Text promptText = CreateText("InteractPrompt", hudRoot.transform, font, 24, new Vector2(0f, -90f), new Vector2(460f, 40f), "[E] OPEN AIRLOCK");
@@ -436,17 +530,27 @@ namespace EchoMaze.Editor
 
             // 3. Pause Panel
             GameObject pausePanel = CreateFullOverlay("PausePanel", canvasGo.transform, new Color(0f, 0f, 0f, 0.78f));
-            CreateText("PauseTitle", pausePanel.transform, font, 46, new Vector2(0f, 120f), new Vector2(400f, 64f), "PAUSED");
+            CreateText("PauseTitle", pausePanel.transform, font, 46, new Vector2(0f, 148f), new Vector2(400f, 64f), "PAUSED");
 
-            Button resumeBtn = CreateButton("ResumeButton", pausePanel.transform, font, new Vector2(0f, 20f), "RESUME");
+            Button resumeBtn = CreateButton("ResumeButton", pausePanel.transform, font, new Vector2(0f, 52f), "RESUME");
             UnityEventTools.AddPersistentListener(resumeBtn.onClick, ui.OnResumeClicked);
 
-            Button pauseMenuBtn = CreateButton("PauseMainMenuButton", pausePanel.transform, font, new Vector2(0f, -50f), "MAIN MENU");
+            Button touchToggleBtn = CreateButton("TouchUIToggleButton", pausePanel.transform, font, new Vector2(0f, -18f), "TOUCH UI: AUTO");
+            Text touchToggleLabel = touchToggleBtn.GetComponentInChildren<Text>();
+            UnityEventTools.AddPersistentListener(touchToggleBtn.onClick, mobileUI.ToggleControlsEnabled);
+
+            Button pauseMenuBtn = CreateButton("PauseMainMenuButton", pausePanel.transform, font, new Vector2(0f, -88f), "MAIN MENU");
             UnityEventTools.AddPersistentListener(pauseMenuBtn.onClick, ui.OnMainMenuClicked);
 
-            Button quitBtn = CreateButton("QuitButton", pausePanel.transform, font, new Vector2(0f, -120f), "QUIT");
+            Button quitBtn = CreateButton("QuitButton", pausePanel.transform, font, new Vector2(0f, -158f), "QUIT");
             UnityEventTools.AddPersistentListener(quitBtn.onClick, ui.OnQuitClicked);
             pausePanel.SetActive(false);
+
+            mobileUI.Configure(
+                playerCtrl, echoCtrl, pauseController, mazeGen, session,
+                dpadRoot, actionRoot, pauseCornerGo, hintGo, touchToggleLabel,
+                upBtn, downBtn, leftBtn, rightBtn,
+                runBtn.GetComponent<Image>(), crouchBtn.GetComponent<Image>(), openBtn.gameObject);
 
             // 4. Game Over Panel
             GameObject goPanel = CreateFullOverlay("GameOverPanel", canvasGo.transform, new Color(0.01f, 0.01f, 0.015f, 0.94f));
@@ -530,6 +634,29 @@ namespace EchoMaze.Editor
             txt.rectTransform.pivot = new Vector2(0f, 0.5f);
             txt.rectTransform.anchoredPosition = pos;
             return txt;
+        }
+
+        private static TouchHoldButton CreateDPadButton(string name, Transform parent, Font font, Vector2 pos, string arrow)
+        {
+            Image img = CreatePanel(name, parent, new Color(0.10f, 0.16f, 0.18f, 0.62f));
+            img.rectTransform.anchoredPosition = pos;
+            img.rectTransform.sizeDelta = new Vector2(78f, 78f);
+            CreateText("Arrow", img.transform, font, 28, Vector2.zero, new Vector2(78f, 78f), arrow, new Color(0.76f, 0.90f, 0.92f, 0.92f));
+            return img.gameObject.AddComponent<TouchHoldButton>();
+        }
+
+        private static Button CreateTouchActionButton(string name, Transform parent, Font font, Vector2 pos, Vector2 size, string label)
+        {
+            Image img = CreatePanel(name, parent, new Color(0.10f, 0.16f, 0.18f, 0.62f));
+            img.rectTransform.anchoredPosition = pos;
+            img.rectTransform.sizeDelta = size;
+            Button btn = img.gameObject.AddComponent<Button>();
+            ColorBlock cb = btn.colors;
+            cb.highlightedColor = new Color(0.20f, 0.34f, 0.37f, 0.85f);
+            cb.pressedColor = new Color(0.32f, 0.62f, 0.66f, 0.95f);
+            btn.colors = cb;
+            CreateText("Label", img.transform, font, 16, Vector2.zero, size, label, new Color(0.84f, 0.94f, 0.96f, 0.95f));
+            return btn;
         }
 
         private static Button CreateButton(string name, Transform parent, Font font, Vector2 pos, string label, Color? bg = null, Color? fg = null)

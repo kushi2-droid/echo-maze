@@ -48,7 +48,7 @@ namespace EchoMaze
             {
                 stateLabel.text = echoController.State switch
                 {
-                    EchoState.Ready => "READY",
+                    EchoState.Ready => "FLASH",
                     EchoState.Visible => "ECHO",
                     _ => "COOLDOWN"
                 };
