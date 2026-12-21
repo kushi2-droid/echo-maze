@@ -31,12 +31,17 @@ namespace EchoMaze
 
         [Header("Menu / End Screen Text")]
         [SerializeField] private Text menuSeedText;
+        [SerializeField] private Image easyDiffImage;
+        [SerializeField] private Image mediumDiffImage;
+        [SerializeField] private Image hardDiffImage;
         [SerializeField] private Text gameOverStatsText;
         [SerializeField] private Text victoryStatsText;
 
         [Header("Colors")]
         [SerializeField] private Color lifeActiveColor = new Color(0.55f, 0.80f, 0.84f, 0.95f);
         [SerializeField] private Color lifeLostColor = new Color(0.16f, 0.22f, 0.24f, 0.45f);
+        [SerializeField] private Color diffSelectedColor = new Color(0.28f, 0.56f, 0.60f, 0.95f);
+        [SerializeField] private Color diffUnselectedColor = new Color(0.09f, 0.14f, 0.16f, 0.90f);
 
         private float _toastTimer;
 
@@ -55,6 +60,9 @@ namespace EchoMaze
             Text prompt,
             Text toast,
             Text menuSeed,
+            Image easyImg,
+            Image mediumImg,
+            Image hardImg,
             Text goStats,
             Text vicStats)
         {
@@ -72,6 +80,9 @@ namespace EchoMaze
             promptText = prompt;
             toastText = toast;
             menuSeedText = menuSeed;
+            easyDiffImage = easyImg;
+            mediumDiffImage = mediumImg;
+            hardDiffImage = hardImg;
             gameOverStatsText = goStats;
             victoryStatsText = vicStats;
         }
@@ -81,6 +92,7 @@ namespace EchoMaze
             if (session != null)
             {
                 session.OnPhaseChanged += HandlePhaseChanged;
+                session.OnDifficultyChanged += UpdateDifficultyVisuals;
                 session.OnLivesChanged += UpdateLivesPips;
                 session.OnToastMessage += ShowToast;
             }
@@ -95,6 +107,7 @@ namespace EchoMaze
             if (session != null)
             {
                 session.OnPhaseChanged -= HandlePhaseChanged;
+                session.OnDifficultyChanged -= UpdateDifficultyVisuals;
                 session.OnLivesChanged -= UpdateLivesPips;
                 session.OnToastMessage -= ShowToast;
             }
@@ -112,6 +125,7 @@ namespace EchoMaze
             if (session != null)
             {
                 HandlePhaseChanged(session.Phase);
+                UpdateDifficultyVisuals(session.SelectedDifficulty);
                 UpdateLivesPips(session.LivesRemaining);
             }
         }
@@ -165,6 +179,7 @@ namespace EchoMaze
             if (phase == GamePhase.GameOver && gameOverStatsText != null)
             {
                 gameOverStatsText.text =
+                    $"DIFFICULTY       {session.SelectedDifficulty.ToString().ToUpperInvariant()}\n" +
                     $"SURVIVAL TIME    {FormatTime(session.ElapsedTime)}\n" +
                     $"CLAPS USED       {session.ClapsUsed}\n" +
                     $"MAZE SEED        {session.CurrentSeed}";
@@ -173,6 +188,7 @@ namespace EchoMaze
             if (phase == GamePhase.Victory && victoryStatsText != null)
             {
                 victoryStatsText.text =
+                    $"DIFFICULTY       {session.SelectedDifficulty.ToString().ToUpperInvariant()}\n" +
                     $"ESCAPE TIME      {FormatTime(session.ElapsedTime)}\n" +
                     $"CLAPS USED       {session.ClapsUsed}\n" +
                     $"LIVES REMAINING  {session.LivesRemaining} / {session.MaxLives}\n" +
@@ -208,7 +224,17 @@ namespace EchoMaze
             _toastTimer = 3.2f;
         }
 
+        private void UpdateDifficultyVisuals(DifficultyMode mode)
+        {
+            if (easyDiffImage != null) easyDiffImage.color = mode == DifficultyMode.Easy ? diffSelectedColor : diffUnselectedColor;
+            if (mediumDiffImage != null) mediumDiffImage.color = mode == DifficultyMode.Medium ? diffSelectedColor : diffUnselectedColor;
+            if (hardDiffImage != null) hardDiffImage.color = mode == DifficultyMode.Hard ? diffSelectedColor : diffUnselectedColor;
+        }
+
         // Button hooks (wired persistently by EchoMazeFinalBuilder)
+        public void OnEasyDifficultyClicked() => session?.SetDifficulty(DifficultyMode.Easy);
+        public void OnMediumDifficultyClicked() => session?.SetDifficulty(DifficultyMode.Medium);
+        public void OnHardDifficultyClicked() => session?.SetDifficulty(DifficultyMode.Hard);
         public void OnPlayClicked() => session?.StartRun(session.CurrentSeed);
         public void OnNewSeedClicked() => session?.StartNewSeed();
         public void OnRetryClicked() => session?.RetrySameSeed();

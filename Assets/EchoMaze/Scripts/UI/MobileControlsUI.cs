@@ -107,6 +107,13 @@ namespace EchoMaze
         public void SetControlsEnabled(bool enabled)
         {
             ControlsEnabled = enabled;
+            // Prevent pointer lock while touch HUD is active so first taps always hit D-Pad / Flash / Pause.
+            GamePauseController.SuppressPointerLock = enabled;
+            if (enabled)
+            {
+                pauseController?.ReleaseCursor();
+            }
+
             if (dpadGroup != null) dpadGroup.SetActive(enabled);
             if (touchActionGroup != null) touchActionGroup.SetActive(enabled);
             if (pauseCornerButton != null) pauseCornerButton.SetActive(enabled);
@@ -114,6 +121,13 @@ namespace EchoMaze
             if (pauseToggleLabel != null)
             {
                 pauseToggleLabel.text = enabled ? "TOUCH UI: ON" : "TOUCH UI: OFF";
+            }
+
+            if (echoController != null && dpadGroup != null)
+            {
+                // Keep hint label aligned with input method
+                EchoCooldownHUD hud = GetComponent<EchoCooldownHUD>();
+                if (hud != null) hud.SetTouchMode(enabled);
             }
 
             if (!enabled)

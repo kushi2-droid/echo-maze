@@ -250,5 +250,52 @@ namespace EchoMaze.Tests
             Object.DestroyImmediate(echoCfg);
             Object.DestroyImmediate(noiseCfg);
         }
+
+        [Test]
+        public void Difficulty_SetsEchoCooldown_10_30_40Seconds()
+        {
+            var sessionCfg = ScriptableObject.CreateInstance<GameSessionConfig>();
+            var echoCfg = ScriptableObject.CreateInstance<EchoConfig>();
+            var noiseCfg = ScriptableObject.CreateInstance<NoiseConfig>();
+            var host = new GameObject("DifficultyTest");
+            var echo = host.AddComponent<EchoController>();
+            echo.Configure(echoCfg, noiseCfg, host.transform, null, null, null);
+            var session = host.AddComponent<GameSessionManager>();
+            session.Configure(sessionCfg, null, null, echo, null, null, null, null, null);
+
+            session.SetDifficulty(DifficultyMode.Easy);
+            Assert.AreEqual(10f, echo.CurrentCooldownDuration, 1e-4f);
+            Assert.IsTrue(echo.TryClap());
+            echo.Advance(10.01f); // 10 s visible -> cooldown
+            Assert.AreEqual(EchoState.Cooldown, echo.State);
+            echo.Advance(10.02f); // 10 s easy cooldown -> ready
+            Assert.AreEqual(EchoState.Ready, echo.State);
+
+            session.SetDifficulty(DifficultyMode.Medium);
+            Assert.AreEqual(30f, echo.CurrentCooldownDuration, 1e-4f);
+
+            session.SetDifficulty(DifficultyMode.Hard);
+            Assert.AreEqual(40f, echo.CurrentCooldownDuration, 1e-4f);
+
+            Object.DestroyImmediate(host);
+            Object.DestroyImmediate(sessionCfg);
+            Object.DestroyImmediate(echoCfg);
+            Object.DestroyImmediate(noiseCfg);
+        }
+
+        [Test]
+        public void MobileControls_SuppressesPointerLock_WhenEnabled()
+        {
+            var host = new GameObject("TouchLockTest");
+            var mobile = host.AddComponent<MobileControlsUI>();
+
+            mobile.SetControlsEnabled(true);
+            Assert.IsTrue(GamePauseController.SuppressPointerLock);
+
+            mobile.SetControlsEnabled(false);
+            Assert.IsFalse(GamePauseController.SuppressPointerLock);
+
+            Object.DestroyImmediate(host);
+        }
     }
 }

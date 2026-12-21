@@ -30,6 +30,7 @@ namespace EchoMaze
         [SerializeField] private MazeGeneratorRuntime mazeGenerator;
 
         public GamePhase Phase { get; private set; } = GamePhase.MainMenu;
+        public DifficultyMode SelectedDifficulty { get; private set; } = DifficultyMode.Hard;
         public int LivesRemaining { get; private set; } = 3;
         public int MaxLives => config != null ? Mathf.Max(1, config.startingLives) : 3;
         public int CurrentSeed { get; private set; } = 4242;
@@ -42,6 +43,7 @@ namespace EchoMaze
         public Color ScreenFadeColor { get; private set; } = Color.black;
 
         public event Action<GamePhase> OnPhaseChanged;
+        public event Action<DifficultyMode> OnDifficultyChanged;
         public event Action<int> OnLivesChanged;
         public event Action<string> OnToastMessage;
 
@@ -79,6 +81,8 @@ namespace EchoMaze
             {
                 CurrentSeed = config.defaultSeed;
                 LivesRemaining = config.startingLives;
+                SelectedDifficulty = config.defaultDifficulty;
+                echoController?.SetCooldownDuration(config.GetCooldownForDifficulty(SelectedDifficulty));
             }
             BindEvents();
         }
@@ -91,6 +95,8 @@ namespace EchoMaze
             }
             CurrentSeed = config.defaultSeed;
             LivesRemaining = config.startingLives;
+            SelectedDifficulty = config.defaultDifficulty;
+            echoController?.SetCooldownDuration(config.GetCooldownForDifficulty(SelectedDifficulty));
 
             _feedbackSource = gameObject.AddComponent<AudioSource>();
             _feedbackSource.spatialBlend = 0f;
@@ -156,6 +162,16 @@ namespace EchoMaze
             }
         }
 
+        public void SetDifficulty(DifficultyMode mode)
+        {
+            SelectedDifficulty = mode;
+            if (config != null)
+            {
+                echoController?.SetCooldownDuration(config.GetCooldownForDifficulty(mode));
+            }
+            OnDifficultyChanged?.Invoke(mode);
+        }
+
         public void StartRun(int seed)
         {
             CurrentSeed = seed;
@@ -163,6 +179,10 @@ namespace EchoMaze
             ElapsedTime = 0f;
             ClapsUsed = 0;
             PuzzleCheckpointReached = false;
+            if (config != null)
+            {
+                echoController?.SetCooldownDuration(config.GetCooldownForDifficulty(SelectedDifficulty));
+            }
             ScreenFadeAlpha = 0f;
             ScreenFadeColor = Color.black;
             AudioListener.volume = 1f;

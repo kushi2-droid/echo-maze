@@ -18,6 +18,13 @@ namespace EchoMaze
         [SerializeField] private Color visibleColor = new Color(0.95f, 0.98f, 1.0f, 0.95f);
         [SerializeField] private Color cooldownColor = new Color(0.42f, 0.48f, 0.54f, 0.75f);
 
+        private bool _touchMode;
+
+        public void SetTouchMode(bool touchMode)
+        {
+            _touchMode = touchMode;
+        }
+
         public void Configure(EchoController controller, Image ring, Text stateText, Text timerText)
         {
             echoController = controller;
@@ -58,7 +65,7 @@ namespace EchoMaze
             {
                 if (echoController.State == EchoState.Ready)
                 {
-                    timerLabel.text = "SPACE";
+                    timerLabel.text = _touchMode ? "TAP" : "SPACE";
                 }
                 else
                 {

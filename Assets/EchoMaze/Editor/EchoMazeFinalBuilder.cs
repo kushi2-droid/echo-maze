@@ -448,10 +448,12 @@ namespace EchoMaze.Editor
             dpadRt.anchoredPosition = new Vector2(36f, 36f);
             dpadRt.sizeDelta = new Vector2(264f, 264f);
 
-            TouchHoldButton upBtn = CreateDPadButton("DPad_Up", dpadRoot.transform, font, new Vector2(0f, 88f), "▲");
-            TouchHoldButton downBtn = CreateDPadButton("DPad_Down", dpadRoot.transform, font, new Vector2(0f, -88f), "▼");
-            TouchHoldButton leftBtn = CreateDPadButton("DPad_Left", dpadRoot.transform, font, new Vector2(-88f, 0f), "◄");
-            TouchHoldButton rightBtn = CreateDPadButton("DPad_Right", dpadRoot.transform, font, new Vector2(88f, 0f), "►");
+            Sprite arrowSprite = CreateOrLoadArrowSprite();
+
+            TouchHoldButton upBtn = CreateDPadButton("DPad_Up", dpadRoot.transform, arrowSprite, new Vector2(0f, 88f), 0f);
+            TouchHoldButton downBtn = CreateDPadButton("DPad_Down", dpadRoot.transform, arrowSprite, new Vector2(0f, -88f), 180f);
+            TouchHoldButton leftBtn = CreateDPadButton("DPad_Left", dpadRoot.transform, arrowSprite, new Vector2(-88f, 0f), 90f);
+            TouchHoldButton rightBtn = CreateDPadButton("DPad_Right", dpadRoot.transform, arrowSprite, new Vector2(88f, 0f), -90f);
 
             // Mobile Action Thumb Cluster (Run, Crouch, contextual Airlock Open) above Flash ring
             GameObject actionRoot = new GameObject("MobileActions");
@@ -516,17 +518,26 @@ namespace EchoMaze.Editor
 
             // 2. Main Menu Panel
             GameObject menuPanel = CreateFullOverlay("MainMenuPanel", canvasGo.transform, new Color(0.01f, 0.025f, 0.03f, 0.94f));
-            CreateText("Title", menuPanel.transform, font, 68, new Vector2(0f, 150f), new Vector2(800f, 90f), "ECHO MAZE", new Color(0.82f, 0.93f, 0.95f, 1f));
-            CreateText("Tagline", menuPanel.transform, font, 22, new Vector2(0f, 82f), new Vector2(900f, 40f), "You need sound to see.  It needs sound to find you.", new Color(0.50f, 0.68f, 0.72f, 0.92f));
-            Text menuSeedText = CreateText("SeedLabel", menuPanel.transform, font, 18, new Vector2(0f, 32f), new Vector2(400f, 30f), "SEED  4242", new Color(0.45f, 0.60f, 0.63f, 0.85f));
+            CreateText("Title", menuPanel.transform, font, 68, new Vector2(0f, 195f), new Vector2(800f, 90f), "ECHO MAZE", new Color(0.82f, 0.93f, 0.95f, 1f));
+            CreateText("Tagline", menuPanel.transform, font, 22, new Vector2(0f, 128f), new Vector2(900f, 40f), "You need sound to see.  It needs sound to find you.", new Color(0.50f, 0.68f, 0.72f, 0.92f));
+            Text menuSeedText = CreateText("SeedLabel", menuPanel.transform, font, 18, new Vector2(0f, 82f), new Vector2(400f, 30f), "SEED  4242", new Color(0.45f, 0.60f, 0.63f, 0.85f));
 
-            Button playBtn = CreateButton("PlayButton", menuPanel.transform, font, new Vector2(0f, -42f), "PLAY");
+            // Difficulty Mode Selector (Easy 10s / Medium 30s / Hard 40s echo cooldown)
+            CreateText("DiffHeader", menuPanel.transform, font, 15, new Vector2(0f, 38f), new Vector2(480f, 24f), "ECHO COOLDOWN DIFFICULTY", new Color(0.56f, 0.72f, 0.75f, 0.82f));
+            Button easyBtn = CreateSmallButton("DiffEasyButton", menuPanel.transform, font, new Vector2(-170f, -2f), new Vector2(156f, 46f), "EASY  10s");
+            Button medBtn = CreateSmallButton("DiffMediumButton", menuPanel.transform, font, new Vector2(0f, -2f), new Vector2(156f, 46f), "MEDIUM  30s");
+            Button hardBtn = CreateSmallButton("DiffHardButton", menuPanel.transform, font, new Vector2(170f, -2f), new Vector2(156f, 46f), "HARD  40s");
+            UnityEventTools.AddPersistentListener(easyBtn.onClick, ui.OnEasyDifficultyClicked);
+            UnityEventTools.AddPersistentListener(medBtn.onClick, ui.OnMediumDifficultyClicked);
+            UnityEventTools.AddPersistentListener(hardBtn.onClick, ui.OnHardDifficultyClicked);
+
+            Button playBtn = CreateButton("PlayButton", menuPanel.transform, font, new Vector2(0f, -78f), "PLAY");
             UnityEventTools.AddPersistentListener(playBtn.onClick, ui.OnPlayClicked);
 
-            Button menuNewSeedBtn = CreateButton("MenuNewSeedButton", menuPanel.transform, font, new Vector2(0f, -112f), "NEW SEED");
+            Button menuNewSeedBtn = CreateButton("MenuNewSeedButton", menuPanel.transform, font, new Vector2(0f, -148f), "NEW SEED");
             UnityEventTools.AddPersistentListener(menuNewSeedBtn.onClick, ui.OnNewSeedClicked);
 
-            CreateText("MenuHint", menuPanel.transform, font, 15, new Vector2(0f, -210f), new Vector2(900f, 32f), "WASD Move  ·  Mouse / Drag Look  ·  Space Clap  ·  Shift Sprint  ·  Ctrl Crouch  ·  E Interact", new Color(0.48f, 0.60f, 0.62f, 0.68f));
+            CreateText("MenuHint", menuPanel.transform, font, 14, new Vector2(0f, -230f), new Vector2(900f, 36f), "WASD / D-Pad Move  ·  Drag Look  ·  Space / Flash  ·  E Airlock", new Color(0.48f, 0.60f, 0.62f, 0.68f));
 
             // 3. Pause Panel
             GameObject pausePanel = CreateFullOverlay("PausePanel", canvasGo.transform, new Color(0f, 0f, 0f, 0.78f));
@@ -589,7 +600,9 @@ namespace EchoMaze.Editor
             ui.Configure(
                 session, pauseController, mazeGen,
                 menuPanel, hudRoot, pausePanel, quitBtn.gameObject, goPanel, vicPanel,
-                fadeVeil, pips, promptText, toastText, menuSeedText, goStats, vicStats);
+                fadeVeil, pips, promptText, toastText, menuSeedText,
+                easyBtn.GetComponent<Image>(), medBtn.GetComponent<Image>(), hardBtn.GetComponent<Image>(),
+                goStats, vicStats);
         }
 
         private static GameObject CreateFullOverlay(string name, Transform parent, Color bg)
@@ -636,13 +649,75 @@ namespace EchoMaze.Editor
             return txt;
         }
 
-        private static TouchHoldButton CreateDPadButton(string name, Transform parent, Font font, Vector2 pos, string arrow)
+        private static TouchHoldButton CreateDPadButton(string name, Transform parent, Sprite arrowSprite, Vector2 pos, float zRotation)
         {
-            Image img = CreatePanel(name, parent, new Color(0.10f, 0.16f, 0.18f, 0.62f));
+            Image img = CreatePanel(name, parent, new Color(0.12f, 0.20f, 0.23f, 0.78f));
             img.rectTransform.anchoredPosition = pos;
-            img.rectTransform.sizeDelta = new Vector2(78f, 78f);
-            CreateText("Arrow", img.transform, font, 28, Vector2.zero, new Vector2(78f, 78f), arrow, new Color(0.76f, 0.90f, 0.92f, 0.92f));
+            img.rectTransform.sizeDelta = new Vector2(82f, 82f);
+
+            GameObject arrowGo = new GameObject("Arrow");
+            arrowGo.transform.SetParent(img.transform, false);
+            Image arrowImg = arrowGo.AddComponent<Image>();
+            arrowImg.sprite = arrowSprite;
+            arrowImg.color = new Color(0.82f, 0.94f, 0.96f, 0.95f);
+            arrowImg.raycastTarget = false;
+            arrowImg.rectTransform.sizeDelta = new Vector2(36f, 36f);
+            arrowImg.rectTransform.localRotation = Quaternion.Euler(0f, 0f, zRotation);
+
             return img.gameObject.AddComponent<TouchHoldButton>();
+        }
+
+        private static Sprite CreateOrLoadArrowSprite()
+        {
+            const string assetPath = UIDir + "/DPadArrow.png";
+            string diskPath = Path.Combine(Application.dataPath, "EchoMaze/UI/DPadArrow.png");
+            if (!File.Exists(diskPath))
+            {
+                const int size = 128;
+                Texture2D tex = new Texture2D(size, size, TextureFormat.RGBA32, false);
+                for (int y = 0; y < size; y++)
+                {
+                    float ny = y / (float)(size - 1); // 0 bottom -> 1 top
+                    for (int x = 0; x < size; x++)
+                    {
+                        float nx = Mathf.Abs((x / (float)(size - 1)) - 0.5f) * 2f; // 0 center -> 1 edge
+                        // Crisp upward pointing triangle
+                        bool inBottom = ny >= 0.16f && ny <= 0.84f;
+                        float maxHalfWidth = (0.84f - ny) / (0.84f - 0.16f) * 0.82f;
+                        float alpha = inBottom ? Mathf.Clamp01((maxHalfWidth - nx) * 20f) : 0f;
+                        tex.SetPixel(x, y, new Color(1f, 1f, 1f, alpha));
+                    }
+                }
+                tex.Apply();
+                Directory.CreateDirectory(Path.GetDirectoryName(diskPath));
+                File.WriteAllBytes(diskPath, tex.EncodeToPNG());
+                Object.DestroyImmediate(tex);
+                AssetDatabase.ImportAsset(assetPath, ImportAssetOptions.ForceUpdate);
+
+                TextureImporter importer = AssetImporter.GetAtPath(assetPath) as TextureImporter;
+                if (importer != null)
+                {
+                    importer.textureType = TextureImporterType.Sprite;
+                    importer.alphaIsTransparency = true;
+                    importer.mipmapEnabled = false;
+                    importer.SaveAndReimport();
+                }
+            }
+            return AssetDatabase.LoadAssetAtPath<Sprite>(assetPath);
+        }
+
+        private static Button CreateSmallButton(string name, Transform parent, Font font, Vector2 pos, Vector2 size, string label)
+        {
+            Image img = CreatePanel(name, parent, new Color(0.09f, 0.14f, 0.16f, 0.90f));
+            img.rectTransform.anchoredPosition = pos;
+            img.rectTransform.sizeDelta = size;
+            Button btn = img.gameObject.AddComponent<Button>();
+            ColorBlock cb = btn.colors;
+            cb.highlightedColor = new Color(0.20f, 0.36f, 0.39f, 1f);
+            cb.pressedColor = new Color(0.30f, 0.58f, 0.62f, 1f);
+            btn.colors = cb;
+            CreateText("Label", img.transform, font, 16, Vector2.zero, size, label, new Color(0.88f, 0.95f, 0.97f, 1f));
+            return btn;
         }
 
         private static Button CreateTouchActionButton(string name, Transform parent, Font font, Vector2 pos, Vector2 size, string label)

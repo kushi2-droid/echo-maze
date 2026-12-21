@@ -33,10 +33,14 @@ namespace EchoMaze
 
         public EchoState State { get; private set; } = EchoState.Ready;
         public float StateElapsed { get; private set; }
+        public float CurrentCooldownDuration => _cooldownOverride >= 0f
+            ? _cooldownOverride
+            : (echoConfig != null ? echoConfig.cooldownDuration : 40f);
+
         public float StateRemaining => State switch
         {
             EchoState.Visible => Mathf.Max(0f, echoConfig.visibleDuration - StateElapsed),
-            EchoState.Cooldown => Mathf.Max(0f, echoConfig.cooldownDuration - StateElapsed),
+            EchoState.Cooldown => Mathf.Max(0f, CurrentCooldownDuration - StateElapsed),
             _ => 0f
         };
 
@@ -46,9 +50,16 @@ namespace EchoMaze
         public float RingFillNormalized => State switch
         {
             EchoState.Visible => echoConfig.visibleDuration > 0f ? Mathf.Clamp01(1f - StateElapsed / echoConfig.visibleDuration) : 0f,
-            EchoState.Cooldown => echoConfig.cooldownDuration > 0f ? Mathf.Clamp01(StateElapsed / echoConfig.cooldownDuration) : 1f,
+            EchoState.Cooldown => CurrentCooldownDuration > 0f ? Mathf.Clamp01(StateElapsed / CurrentCooldownDuration) : 1f,
             _ => 1f
         };
+
+        private float _cooldownOverride = -1f;
+
+        public void SetCooldownDuration(float seconds)
+        {
+            _cooldownOverride = Mathf.Max(0.1f, seconds);
+        }
 
         public Vector3 LastClapPosition { get; private set; }
         public float CurrentEchoRadius { get; private set; }
@@ -235,7 +246,7 @@ namespace EchoMaze
 
                     OnVisibilityEnded?.Invoke();
 
-                    if (StateElapsed >= echoConfig.cooldownDuration)
+                    if (StateElapsed >= CurrentCooldownDuration)
                     {
                         State = EchoState.Ready;
                         StateElapsed = 0f;
@@ -265,7 +276,7 @@ namespace EchoMaze
             else if (State == EchoState.Cooldown)
             {
                 StateElapsed += scaledDeltaTime;
-                if (StateElapsed >= echoConfig.cooldownDuration)
+                if (StateElapsed >= CurrentCooldownDuration)
                 {
                     State = EchoState.Ready;
                     StateElapsed = 0f;

@@ -14,6 +14,7 @@ namespace EchoMaze
         public static GamePauseController Instance { get; private set; }
         public static bool IsPaused { get; private set; }
         public static bool IsGameplayActive { get; private set; } = true;
+        public static bool SuppressPointerLock { get; set; }
 
         public event Action<bool> OnPauseChanged;
 
@@ -77,8 +78,9 @@ namespace EchoMaze
             }
 
             // On WebGL, browsers may release pointer lock after Esc or tab switch.
-            // Clicking the canvas while unpaused re-locks only if pointer lock is supported/allowed.
-            if (!IsPaused && manageCursor && !IsPointerLockBlocked() && Cursor.lockState != CursorLockMode.Locked)
+            // Clicking the canvas while unpaused re-locks only if pointer lock is supported/allowed
+            // and NOT suppressed by active mobile/touch controls.
+            if (!IsPaused && manageCursor && !SuppressPointerLock && !IsPointerLockBlocked() && Cursor.lockState != CursorLockMode.Locked)
             {
                 Mouse mouse = Mouse.current;
                 if (mouse != null && mouse.leftButton.wasPressedThisFrame)
@@ -134,7 +136,7 @@ namespace EchoMaze
 
         public void TryLockCursor()
         {
-            if (IsPointerLockBlocked())
+            if (SuppressPointerLock || IsPointerLockBlocked())
             {
                 Cursor.lockState = CursorLockMode.None;
                 Cursor.visible = true;
