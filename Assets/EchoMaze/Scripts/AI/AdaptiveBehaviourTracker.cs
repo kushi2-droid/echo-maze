@@ -14,6 +14,7 @@ namespace EchoMaze
     {
         [SerializeField] private AdaptiveConfig config;
         [SerializeField] private EntityAI targetEntity;
+        [SerializeField] private EchoMimicSystem targetMimic;
 
         public int ClapCount { get; private set; }
         public int SprintNoiseCount { get; private set; }
@@ -38,10 +39,11 @@ namespace EchoMaze
         private float _habitSearchBonus;
         private float _habitPatrolBias;
 
-        public void Configure(AdaptiveConfig adaptiveConfig, EntityAI entity)
+        public void Configure(AdaptiveConfig adaptiveConfig, EntityAI entity, EchoMimicSystem mimic = null)
         {
             config = adaptiveConfig;
             targetEntity = entity;
+            targetMimic = mimic;
             RecalculateAndApply();
         }
 
@@ -49,7 +51,7 @@ namespace EchoMaze
         {
             if (targetEntity == null)
             {
-                targetEntity = FindFirstObjectByType<EntityAI>();
+                targetEntity = FindAnyObjectByType<EntityAI>();
             }
             RecalculateAndApply();
         }
@@ -76,7 +78,7 @@ namespace EchoMaze
 
         public void HandleNoise(NoiseEvent noise)
         {
-            if (config == null || GamePauseController.IsPaused)
+            if (config == null || GamePauseController.IsPaused || noise.IsMimic)
             {
                 return;
             }
@@ -254,6 +256,14 @@ namespace EchoMaze
                     CurrentSearchDurationBonus,
                     CurrentPatrolBiasWeight,
                     PreferredHotZoneCenter);
+            }
+
+            if (targetMimic != null)
+            {
+                // More claps/sprinting gradually boosts mimicry probability (capped inside EchoMimicSystem)
+                float habitRatio = Mathf.Clamp01((CurrentHearingMultiplier - config.baseHearingMultiplier) /
+                                                 Mathf.Max(0.01f, config.maxHearingMultiplier - config.baseHearingMultiplier));
+                targetMimic.SetAdaptiveChanceBonus(habitRatio * 0.25f);
             }
 
             OnAdaptationUpdated?.Invoke();

@@ -37,7 +37,7 @@ namespace EchoMaze.Editor
             AdaptiveConfig adaptiveConfig = CreateOrLoadAsset<AdaptiveConfig>(ConfigDir + "/AdaptiveConfig.asset");
 
             Scene scene = EditorSceneManager.OpenScene(Milestone2ScenePath, OpenSceneMode.Single);
-            EntityAI entity = Object.FindFirstObjectByType<EntityAI>();
+            EntityAI entity = Object.FindAnyObjectByType<EntityAI>();
             if (entity == null)
             {
                 Debug.LogError("[EchoMaze] EntityAI not found in Milestone2_EntityTest!");

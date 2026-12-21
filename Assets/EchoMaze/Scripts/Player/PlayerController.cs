@@ -5,7 +5,8 @@ namespace EchoMaze
 {
     /// <summary>
     /// First-person movement using Unity Input System and CharacterController.
-    /// Emits footsteps and wall-collision sounds solely through NoiseSystem.Emit.
+    /// Supports locked mouse look AND drag-to-look fallback when pointer lock is unavailable
+    /// (e.g. restricted WebGL contexts/iframes). Emits movement & wall bumps via NoiseSystem.Emit.
     /// Crouch/pitch/config structure adapted from Welding (FPController.cs, MIT, Hamza Ezzaoui Rahali).
     /// </summary>
     [RequireComponent(typeof(CharacterController))]
@@ -19,6 +20,7 @@ namespace EchoMaze
         public bool IsSprinting { get; private set; }
         public bool IsMoving { get; private set; }
         public float CurrentSpeed { get; private set; }
+        public bool ControlEnabled { get; private set; } = true;
 
         private CharacterController _controller;
         private float _pitch;
@@ -66,9 +68,40 @@ namespace EchoMaze
             }
         }
 
+        public void SetControlEnabled(bool enabled)
+        {
+            ControlEnabled = enabled;
+            if (!enabled)
+            {
+                IsMoving = false;
+                IsSprinting = false;
+                CurrentSpeed = 0f;
+            }
+        }
+
+        public void TeleportTo(Vector3 position, float yawDegrees)
+        {
+            if (_controller == null)
+            {
+                _controller = GetComponent<CharacterController>();
+            }
+
+            bool wasEnabled = _controller.enabled;
+            _controller.enabled = false;
+            transform.SetPositionAndRotation(position, Quaternion.Euler(0f, yawDegrees, 0f));
+            _pitch = 0f;
+            _verticalVelocity = 0f;
+            _stepTimer = 0f;
+            if (cameraPivot != null)
+            {
+                cameraPivot.localRotation = Quaternion.identity;
+            }
+            _controller.enabled = wasEnabled;
+        }
+
         private void Update()
         {
-            if (GamePauseController.IsPaused || playerConfig == null)
+            if (GamePauseController.IsPaused || !GamePauseController.IsGameplayActive || !ControlEnabled || playerConfig == null)
             {
                 return;
             }
@@ -86,7 +119,16 @@ namespace EchoMaze
         private void UpdateLook()
         {
             Mouse mouse = Mouse.current;
-            if (mouse == null || Cursor.lockState != CursorLockMode.Locked)
+            if (mouse == null)
+            {
+                return;
+            }
+
+            bool locked = Cursor.lockState == CursorLockMode.Locked;
+            // Fallback: when pointer lock is unavailable/unengaged, hold left or right mouse button and drag to look
+            bool dragFallback = !locked && (mouse.leftButton.isPressed || mouse.rightButton.isPressed);
+
+            if (!locked && !dragFallback)
             {
                 return;
             }
@@ -97,8 +139,9 @@ namespace EchoMaze
                 return;
             }
 
-            transform.Rotate(Vector3.up, delta.x * playerConfig.mouseSensitivity);
-            _pitch = Mathf.Clamp(_pitch - delta.y * playerConfig.mouseSensitivity, playerConfig.minPitch, playerConfig.maxPitch);
+            float sens = playerConfig.mouseSensitivity * (dragFallback ? 1.6f : 1.0f);
+            transform.Rotate(Vector3.up, delta.x * sens);
+            _pitch = Mathf.Clamp(_pitch - delta.y * sens, playerConfig.minPitch, playerConfig.maxPitch);
             if (cameraPivot != null)
             {
                 cameraPivot.localRotation = Quaternion.Euler(_pitch, 0f, 0f);
@@ -112,7 +155,6 @@ namespace EchoMaze
 
             if (!wantsCrouch && IsCrouching)
             {
-                // Ensure headroom before standing up
                 float castDist = playerConfig.standingHeight - playerConfig.crouchHeight + 0.05f;
                 Vector3 origin = transform.position + Vector3.up * playerConfig.crouchHeight;
                 if (Physics.SphereCast(origin, playerConfig.capsuleRadius * 0.85f, Vector3.up, out _, castDist, ~0, QueryTriggerInteraction.Ignore))
@@ -149,10 +191,10 @@ namespace EchoMaze
 
             if (kb != null)
             {
-                if (kb.wKey.isPressed) moveInput.y += 1f;
-                if (kb.sKey.isPressed) moveInput.y -= 1f;
-                if (kb.dKey.isPressed) moveInput.x += 1f;
-                if (kb.aKey.isPressed) moveInput.x -= 1f;
+                if (kb.wKey.isPressed || kb.upArrowKey.isPressed) moveInput.y += 1f;
+                if (kb.sKey.isPressed || kb.downArrowKey.isPressed) moveInput.y -= 1f;
+                if (kb.dKey.isPressed || kb.rightArrowKey.isPressed) moveInput.x += 1f;
+                if (kb.aKey.isPressed || kb.leftArrowKey.isPressed) moveInput.x -= 1f;
                 wantsSprint = kb.leftShiftKey.isPressed;
             }
 
@@ -207,12 +249,11 @@ namespace EchoMaze
 
         private void OnControllerColliderHit(ControllerColliderHit hit)
         {
-            if (playerConfig == null || noiseConfig == null || _collisionNoiseTimer > 0f)
+            if (playerConfig == null || noiseConfig == null || _collisionNoiseTimer > 0f || !ControlEnabled)
             {
                 return;
             }
 
-            // Ignore floor contacts; only emit noise on wall/prop bumps at speed
             if (Mathf.Abs(hit.normal.y) > 0.5f)
             {
                 return;

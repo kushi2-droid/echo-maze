@@ -139,7 +139,7 @@ namespace EchoMaze
 
         private void Update()
         {
-            if (GamePauseController.IsPaused || echoConfig == null)
+            if (GamePauseController.IsPaused || !GamePauseController.IsGameplayActive || echoConfig == null)
             {
                 return;
             }
@@ -151,6 +151,19 @@ namespace EchoMaze
             }
 
             Advance(Time.deltaTime);
+        }
+
+        public void ResetState()
+        {
+            State = EchoState.Ready;
+            StateElapsed = 0f;
+            CurrentEchoRadius = 0f;
+            CurrentEchoFade = 0f;
+            if (echoLight != null)
+            {
+                echoLight.enabled = false;
+            }
+            PushShaderGlobals();
         }
 
         /// <summary>

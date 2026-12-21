@@ -53,6 +53,7 @@ namespace EchoMaze.Editor
             PlayerSettings.WebGL.exceptionSupport = WebGLExceptionSupport.ExplicitlyThrownExceptionsOnly;
             PlayerSettings.WebGL.debugSymbolMode = WebGLDebugSymbolMode.Off;
             PlayerSettings.WebGL.memoryGrowthMode = WebGLMemoryGrowthMode.Geometric;
+            PlayerSettings.WebGL.template = "PROJECT:EchoMaze";
             PlayerSettings.stripUnusedMeshComponents = true;
 
             PlayerSettings.stripEngineCode = true;
@@ -69,7 +70,7 @@ namespace EchoMaze.Editor
             SetHighestQualityForWebGL();
 
 #if UNITY_WEBGL
-            UnityEditor.WebGL.UserBuildSettings.codeOptimization = UnityEditor.WebGL.WasmCodeOptimization.BuildTimes;
+            UnityEditor.WebGL.UserBuildSettings.codeOptimization = UnityEditor.WebGL.WasmCodeOptimization.DiskSizeLTO;
 #endif
             AssetDatabase.SaveAssets();
 

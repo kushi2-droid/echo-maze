@@ -22,5 +22,5 @@ MonoBehaviour:
   trailIntensity: 1.45
   echoColor: {r: 0.44, g: 0.68, b: 0.71, a: 1}
   touchGlowRange: 1.5
-  touchGlowIntensity: 0.85
-  touchGlowColor: {r: 0.36, g: 0.52, b: 0.55, a: 1}
+  touchGlowIntensity: 1.15
+  touchGlowColor: {r: 0.4, g: 0.56, b: 0.6, a: 1}

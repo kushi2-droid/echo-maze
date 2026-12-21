@@ -2,40 +2,36 @@
 
 A first-person psychological horror game in **Unity `6000.7.1f1` (URP `17.7.0`, Forward+)**.
 
-> **Core principle:** *sound gives the player vision, but sound also attracts danger.*
+> **You need sound to see. It needs sound to find you.**
 
-- **Primary target:** WebGL via GitHub Pages — `https://kushi2-droid.github.io/echo-maze/`
+- **Play live (WebGL):** https://kushi2-droid.github.io/echo-maze/
 - **Secondary target:** PC (Windows 64-bit)
 
-## Current Status — Milestone 2 (Entity AI & Spatial Audio)
+## Features
 
-- Darkness, shadow-occluded URP echo pulse (**10 s visible**, **15 m range**, **40 s cooldown**), **1.5 m** faint touch glow
-- First-person movement (`WASD`, mouse look, `Shift` sprint, `Left Ctrl` crouch with headroom check)
-- Sound-hunting entity AI (`Dormant`, `Investigating`, `Searching`, `Hunting`, `Returning`) driven solely by `NoiseSystem.Emit(position, loudness)` + ≤ 1 m line-of-sight catch
-- Baked `NavMeshSurface` (`com.unity.ai.navigation@2.0.17`), tall dark silhouette (occluded behind walls), WebGL-safe 3D spatial procedural audio (breathing, footsteps, scratching) + quiet directional exit hum
-- Circular cooldown ring HUD, pause overlay (`Esc` / `P`, click canvas to re-lock pointer on WebGL), temporary caught reset banner
-- PlayMode tests: **13/13 passing** (`EchoTimingTests` + `EntityAITests`)
-
-See [DEVELOPMENT_ROADMAP.md](DEVELOPMENT_ROADMAP.md) for Milestones 2–6, [REFERENCES.md](REFERENCES.md) for analyzed reference repos, and [ASSET_CREDITS.md](ASSET_CREDITS.md) for third-party attribution.
+- **Darkness & occluded echo:** Pitch-black industrial steel-teal corridors with ribbed horizontal paneling, bolted floor plates, and chamfered bulkhead doorways. Hardware shadow-occluded echo (**10 s visible**, **15 m range**, **40 s cooldown**) + **1.5 m** touch glow.
+- **Responsive dark WebGL build:** Full-viewport canvas (`10.46 MB`, `DiskSizeLTO`, `Gzip` + Decompression Fallback for GitHub Pages), safe pointer-lock handling with **mouse drag-to-look fallback**.
+- **Final gaunt entity (`CreatureModelBuilder` / `CreatureAnimator`):** Void-black elongated humanoid silhouette with Mode A (**Invisible Presence**: 3D footsteps, breathing, scratching, delayed echo mimicry) and Mode B (**Rare Visual Appearance**: Corridor Watcher & close echo glimpses).
+- **Delayed echo mimicry (`EchoMimicSystem`):** Records previous player sounds and replays distorted spatial versions after a delay from the creature's location.
+- **Adaptive AI (`AdaptiveBehaviourTracker`):** Deterministic (no ML) habit tracking strictly from `NoiseSystem.Emit` (never reads live player transform outside 1 m LOS).
+- **Hybrid seeded procedural maze (`MazeGeneratorRuntime`):** Start room, Sector B Puzzle checkpoint, loops, chamfered bulkheads, runtime `NavMeshSurface.BuildNavMesh()` (**100/100 seeds verified connected**).
+- **Survival & ending:** 3 lives, checkpoint respawns with capped escalation, spatial exit hum, sealed **industrial airlock** (`[E] OPEN AIRLOCK` emits a loud `46 m` metallic clang), cold-white **Victory** escape sequence, and **Game Over** / **Main Menu** / **New Seed**.
 
 ## Controls
 
-| Action | Key |
+| Action | Control |
 |---|---|
-| Move | `WASD` |
-| Look | Mouse (click canvas on WebGL to re-lock) |
+| Move | `WASD` or Arrow keys |
+| Look | Mouse (or hold mouse button + drag if pointer lock is blocked) |
 | Clap (Echo) | `Space` |
 | Sprint | `Shift` |
 | Crouch | `Left Ctrl` |
+| Open Airlock | `E` |
 | Pause | `Esc` or `P` |
 
-## Build Commands
+## Testing & Builds
 
-Inside Unity Editor:
-- **Echo Maze → Build WebGL (GitHub Pages)** → `Builds/WebGL/` (`Gzip` + Decompression Fallback)
-- **Echo Maze → Build Windows (PC)** → `Builds/Windows/EchoMaze.exe`
+- **PlayMode tests:** **26/26 passing** (`EchoTimingTests`, `EntityAITests`, `AdaptiveBehaviourTests`, `FullGameSystemsTests` incl. 100-seed connectivity).
+- **Unity menu:** `Echo Maze → Build Final Game Scene`, `Echo Maze → Build WebGL (GitHub Pages)`, `Echo Maze → Build Windows (PC)`.
 
-Batch mode:
-- WebGL: `Unity.exe -batchmode -projectPath . -buildTarget WebGL -executeMethod EchoMaze.Editor.BuildScript.BuildWebGL -logFile build_webgl.log`
-- Windows: `Unity.exe -batchmode -projectPath . -executeMethod EchoMaze.Editor.BuildScript.BuildWindows -logFile build.log`
-- Tests: `Unity.exe -batchmode -projectPath . -runTests -testPlatform PlayMode -testResults results.xml -logFile test.log`
+See [DEVELOPMENT_ROADMAP.md](DEVELOPMENT_ROADMAP.md), [REFERENCES.md](REFERENCES.md), and [ASSET_CREDITS.md](ASSET_CREDITS.md).

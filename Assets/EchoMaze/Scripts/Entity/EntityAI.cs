@@ -93,11 +93,13 @@ namespace EchoMaze
         private void OnEnable()
         {
             NoiseSystem.OnNoiseEmitted += HandleNoise;
+            if (_boundEcho != null) _boundEcho.OnVisibilityEnded += HandleEchoEnded;
         }
 
         private void OnDisable()
         {
             NoiseSystem.OnNoiseEmitted -= HandleNoise;
+            if (_boundEcho != null) _boundEcho.OnVisibilityEnded -= HandleEchoEnded;
         }
 
         private void Update()
@@ -121,7 +123,7 @@ namespace EchoMaze
         /// </summary>
         public void HandleNoise(NoiseEvent noise)
         {
-            if (config == null || GamePauseController.IsPaused)
+            if (config == null || GamePauseController.IsPaused || noise.IsMimic)
             {
                 return;
             }
@@ -220,6 +222,13 @@ namespace EchoMaze
             transform.position = CurrentTargetPosition;
         }
 
+        public void ConfigureWaypointsAndHome(Transform[] waypoints, Vector3 homePos)
+        {
+            patrolPoints = waypoints;
+            _homePosition = homePos;
+            ResetToHome();
+        }
+
         public void ResetToHome()
         {
             if (HasActiveAgent())
@@ -244,9 +253,36 @@ namespace EchoMaze
         /// Checks strictly within catchRadius (1 m) using Physics.OverlapSphere + LOS raycast.
         /// Never queries a player reference outside contact distance.
         /// </summary>
+        public void BindEchoEvents(EchoController echo)
+        {
+            if (_boundEcho != null)
+            {
+                _boundEcho.OnVisibilityEnded -= HandleEchoEnded;
+            }
+            _boundEcho = echo;
+            if (_boundEcho != null && isActiveAndEnabled)
+            {
+                _boundEcho.OnVisibilityEnded += HandleEchoEnded;
+            }
+        }
+
+        private EchoController _boundEcho;
+
+        private void HandleEchoEnded()
+        {
+            // When darkness falls, if the entity previously heard a sound, keep stalking toward
+            // that LAST KNOWN noise position (never reads live player transform).
+            if (TimeSinceLastNoise < config.escalationWindowSeconds * 1.5f &&
+                (State == EntityState.Dormant || State == EntityState.Returning))
+            {
+                TransitionTo(EntityState.Investigating);
+                SetDestination(LastNoisePosition, config.investigateSpeed);
+            }
+        }
+
         public bool CheckCloseRangeCatch()
         {
-            if (config == null || GamePauseController.IsPaused)
+            if (config == null || GamePauseController.IsPaused || !GamePauseController.IsGameplayActive)
             {
                 return false;
             }

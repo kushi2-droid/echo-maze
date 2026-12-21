@@ -34,6 +34,6 @@ Material:
     - _BandColor: {r: 0.06, g: 0.09, b: 0.1, a: 1}
     - _BaseColor: {r: 0.14, g: 0.19, b: 0.2, a: 1}
     - _EdgeColor: {r: 0.58, g: 0.76, b: 0.78, a: 1}
-    - _TouchTint: {r: 0.32, g: 0.42, b: 0.46, a: 1}
+    - _TouchTint: {r: 0.34, g: 0.46, b: 0.5, a: 1}
   m_BuildTextureStacks: []
   m_AllowLocking: 1

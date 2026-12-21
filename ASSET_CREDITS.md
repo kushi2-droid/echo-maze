@@ -10,6 +10,7 @@ Record every third-party script, shader, model, texture, font, or audio asset im
 | `Assets/EchoMaze/Scripts/Player/PlayerController.cs` | `Welding---GameDevTv-2023-Jam` — Copyright (c) 2023 Hamza Ezzaoui Rahali | `Assets/Scripts/Controller/FPController.cs` | MIT | Crouch headroom cast & pitch-clamp pattern adapted for Unity 6 `CharacterController`, Input System, and `NoiseSystem.Emit`. |
 | `Assets/EchoMaze/Scripts/UI/EchoCooldownHUD.cs` | `Welding---GameDevTv-2023-Jam` — Copyright (c) 2023 Hamza Ezzaoui Rahali | `Assets/Scripts/UI/RadialProgressBar.cs` | MIT | `Image.Type.Filled` / `Radial360` idea adapted to reflect normalized echo/cooldown state. |
 | `Assets/EchoMaze/Scripts/Entity/EntityAI.cs` | `UnitySensorySystem` — ntk4 | `Assets/SensorySystem/Scripts/Sensor.cs`, `SensoryObjects.cs` | Apache-2.0 | Awareness/cooldown decay concept adapted (modified: noise-only hearing via `NoiseSystem.Emit`, NavMesh FSM, no player Transform tracking). |
+| `Assets/EchoMaze/Scripts/Maze/MazeGeneratorRuntime.cs` | `UnityMazes` — bzgeb | `Assets/Scripts/Mazes/Maze.cs`, `Grid.cs`, `Cell.cs` | Unlicense (Public Domain) | Recursive Backtracker + BFS distance/connectivity logic adapted with explicit `System.Random(seed)`, extra loops, Start/Puzzle/Exit rooms, chamfered industrial bulkheads, and runtime `NavMeshSurface.BuildNavMesh()`. |
 
 *(No third-party audio, textures, models, or shaders were copied. `EchoSurface.shader` and the procedural clap sound are original for Echo Maze.)*
 

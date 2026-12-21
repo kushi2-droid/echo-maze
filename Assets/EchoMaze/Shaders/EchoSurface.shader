@@ -332,13 +332,13 @@ Shader "EchoMaze/EchoSurface"
                     }
                     else if (isTouchLight)
                     {
-                        // Faint 1.5 m touch glow around player, also shadow-occluded by walls
+                        // Slightly boosted 1.5 m touch glow keeps cooldown playable without brightening corridors
                         float touchRadius = max(_TouchOrigin.w, 0.001);
                         float d = distance(input.positionWS, _TouchOrigin.xyz);
                         half touchFalloff = (half)saturate(1.0 - d / touchRadius);
-                        touchFalloff *= touchFalloff;
-                        half shade = lerp(0.25h, 1.05h, NdotL);
-                        color += (albedo * _TouchTint.rgb * shade + _TouchTint.rgb * spec * 0.85h) * (touchFalloff * 0.68h) * shadowAtten;
+                        touchFalloff = pow(touchFalloff, 1.55h);
+                        half shade = lerp(0.32h, 1.12h, NdotL);
+                        color += (albedo * _TouchTint.rgb * shade + _TouchTint.rgb * spec * 1.1h) * (touchFalloff * 1.05h) * shadowAtten;
                     }
                 LIGHT_LOOP_END
                 #endif

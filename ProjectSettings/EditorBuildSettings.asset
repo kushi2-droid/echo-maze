@@ -6,10 +6,7 @@ EditorBuildSettings:
   serializedVersion: 2
   m_Scenes:
   - enabled: 1
-    path: Assets/EchoMaze/Scenes/Milestone3_Adaptive.unity
-    guid: 313be4c1d2a6d344d9345b27f9800025
-  - enabled: 0
-    path: Assets/EchoMaze/Scenes/Milestone2_EntityTest.unity
-    guid: 5c9587c64d6f60e44aa721ef10ce0408
+    path: Assets/EchoMaze/Scenes/EchoMaze_Main.unity
+    guid: d753f7cb9f8a97245a4da40d424d6d97
   m_configObjects:
     com.unity.input.settings.actions: {fileID: -944628639613478452, guid: 052faaac586de48259a63d0c4782560b, type: 3}
