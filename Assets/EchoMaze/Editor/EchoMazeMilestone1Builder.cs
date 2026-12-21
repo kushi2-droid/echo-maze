@@ -55,43 +55,61 @@ namespace EchoMaze.Editor
                 return;
             }
 
+            // Steel-teal desaturated industrial palette matching corridor reference
             Material wallMat = CreateOrUpdateEchoMaterial(
                 MaterialsDir + "/EchoWall.mat", echoShader,
-                new Color(0.55f, 0.58f, 0.62f, 1f),
-                new Color(0.82f, 0.94f, 1.0f, 1f),
-                new Color(0.10f, 0.14f, 0.18f, 1f),
-                new Color(0.52f, 0.62f, 0.70f, 1f),
-                0.20f, 1.0f);
+                new Color(0.30f, 0.39f, 0.41f, 1f),
+                new Color(0.08f, 0.12f, 0.13f, 1f),
+                new Color(0.66f, 0.85f, 0.87f, 1f),
+                new Color(0.05f, 0.09f, 0.10f, 1f),
+                new Color(0.38f, 0.50f, 0.54f, 1f),
+                0.48f, 1.0f, 0.34f, 0f);
 
             Material floorMat = CreateOrUpdateEchoMaterial(
                 MaterialsDir + "/EchoFloor.mat", echoShader,
-                new Color(0.42f, 0.44f, 0.46f, 1f),
-                new Color(0.75f, 0.88f, 0.96f, 1f),
-                new Color(0.08f, 0.11f, 0.14f, 1f),
-                new Color(0.46f, 0.54f, 0.62f, 1f),
-                0.22f, 0.75f);
+                new Color(0.28f, 0.36f, 0.38f, 1f),
+                new Color(0.06f, 0.09f, 0.10f, 1f),
+                new Color(0.60f, 0.78f, 0.80f, 1f),
+                new Color(0.04f, 0.07f, 0.08f, 1f),
+                new Color(0.34f, 0.46f, 0.50f, 1f),
+                0.52f, 1.0f, 0.42f, 1f);
 
             Material ceilingMat = CreateOrUpdateEchoMaterial(
                 MaterialsDir + "/EchoCeiling.mat", echoShader,
-                new Color(0.32f, 0.34f, 0.37f, 1f),
-                new Color(0.70f, 0.82f, 0.90f, 1f),
-                new Color(0.06f, 0.08f, 0.11f, 1f),
-                new Color(0.40f, 0.48f, 0.56f, 1f),
-                0.15f, 0.75f);
+                new Color(0.11f, 0.15f, 0.16f, 1f),
+                new Color(0.03f, 0.05f, 0.06f, 1f),
+                new Color(0.45f, 0.62f, 0.65f, 1f),
+                new Color(0.02f, 0.04f, 0.05f, 1f),
+                new Color(0.24f, 0.34f, 0.38f, 1f),
+                0.35f, 1.0f, 0.22f, 2f);
 
             Material trimMat = CreateOrUpdateEchoMaterial(
                 MaterialsDir + "/EchoTrim.mat", echoShader,
-                new Color(0.72f, 0.48f, 0.30f, 1f), // subtle industrial rust accent
-                new Color(1.0f, 0.85f, 0.70f, 1f),
-                new Color(0.14f, 0.09f, 0.07f, 1f),
-                new Color(0.62f, 0.46f, 0.34f, 1f),
-                0.16f, 1.5f);
+                new Color(0.14f, 0.19f, 0.20f, 1f),
+                new Color(0.06f, 0.09f, 0.10f, 1f),
+                new Color(0.58f, 0.76f, 0.78f, 1f),
+                new Color(0.04f, 0.07f, 0.08f, 1f),
+                new Color(0.32f, 0.42f, 0.46f, 1f),
+                0.36f, 1.0f, 0.40f, 3f);
+
+            // Apply cold steel-teal defaults to EchoConfig.asset (keeping fixed 10 s / 40 s durations)
+            echoConfig.visibleDuration = 10f;
+            echoConfig.cooldownDuration = 40f;
+            echoConfig.maxRange = 15f;
+            echoConfig.touchGlowRange = 1.5f;
+            echoConfig.ringWidth = 0.85f;
+            echoConfig.ringIntensity = 1.85f;
+            echoConfig.trailIntensity = 1.45f;
+            echoConfig.echoColor = new Color(0.44f, 0.68f, 0.71f, 1f);
+            echoConfig.touchGlowColor = new Color(0.36f, 0.52f, 0.55f, 1f);
+            echoConfig.touchGlowIntensity = 0.85f;
+            EditorUtility.SetDirty(echoConfig);
 
             Sprite ringSprite = CreateOrLoadRingSprite();
 
             Scene scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
 
-            // Pitch-black darkness with subtle distance fog
+            // Abyssal teal-black darkness with tight corridor fog
             RenderSettings.skybox = null;
             RenderSettings.ambientMode = AmbientMode.Flat;
             RenderSettings.ambientLight = Color.black;
@@ -100,8 +118,8 @@ namespace EchoMaze.Editor
             RenderSettings.reflectionIntensity = 0f;
             RenderSettings.fog = true;
             RenderSettings.fogMode = FogMode.ExponentialSquared;
-            RenderSettings.fogColor = Color.black;
-            RenderSettings.fogDensity = 0.055f;
+            RenderSettings.fogColor = new Color(0.01f, 0.025f, 0.03f, 1f);
+            RenderSettings.fogDensity = 0.068f;
 
             BuildTestMaze(wallMat, floorMat, ceilingMat, trimMat);
 
@@ -144,34 +162,88 @@ namespace EchoMaze.Editor
             CreateWall("Outer_West", mazeRoot.transform, new Vector3(-12f, 0f, 10f), wallThick, 28f, wallHeight, wallMat);
             CreateWall("Outer_East", mazeRoot.transform, new Vector3(12f, 0f, 10f), wallThick, 28f, wallHeight, wallMat);
 
-            // Room 1 (Start Room): X in [-6, 6], Z in [-4, 4] — doorway North-Center (width 3 m)
+            // Room 1 (Start Room): X in [-6, 6], Z in [-4, 4] — chamfered industrial bulkhead doorway North-Center
             CreateWall("Start_W", mazeRoot.transform, new Vector3(-6f, 0f, 0f), wallThick, 8f, wallHeight, wallMat);
             CreateWall("Start_E", mazeRoot.transform, new Vector3(6f, 0f, 0f), wallThick, 8f, wallHeight, wallMat);
             CreateWall("Start_N_Left", mazeRoot.transform, new Vector3(-3.75f, 0f, 4f), 4.5f, wallThick, wallHeight, wallMat);
             CreateWall("Start_N_Right", mazeRoot.transform, new Vector3(3.75f, 0f, 4f), 4.5f, wallThick, wallHeight, wallMat);
-            // Frame trim on doorway so first clap teaches landmark readability
-            CreateWall("StartDoor_Trim_L", mazeRoot.transform, new Vector3(-1.45f, 0f, 4f), 0.18f, 0.56f, 2.8f, trimMat);
-            CreateWall("StartDoor_Trim_R", mazeRoot.transform, new Vector3(1.45f, 0f, 4f), 0.18f, 0.56f, 2.8f, trimMat);
+            CreateBulkheadDoorway("StartBulkhead", mazeRoot.transform, new Vector3(0f, 0f, 4f), 3.0f, wallHeight, trimMat, wallMat);
+
+            // Wall pilasters / structural ribs along start room & flanking corridors for industrial depth
+            CreatePilaster("Start_Rib_SW", mazeRoot.transform, new Vector3(-5.7f, 0f, -1.2f), 0.36f, 0.55f, wallHeight, trimMat);
+            CreatePilaster("Start_Rib_SE", mazeRoot.transform, new Vector3(5.7f, 0f, -1.2f), 0.36f, 0.55f, wallHeight, trimMat);
+            CreatePilaster("Start_Rib_NW", mazeRoot.transform, new Vector3(-5.7f, 0f, 2.2f), 0.36f, 0.55f, wallHeight, trimMat);
+            CreatePilaster("Start_Rib_NE", mazeRoot.transform, new Vector3(5.7f, 0f, 2.2f), 0.36f, 0.55f, wallHeight, trimMat);
+            // Overhead structural beams framing the start room ceiling
+            CreateBox("Start_Beam_1", mazeRoot.transform, new Vector3(0f, wallHeight - 0.18f, -1.2f), new Vector3(11.6f, 0.36f, 0.42f), trimMat);
+            CreateBox("Start_Beam_2", mazeRoot.transform, new Vector3(0f, wallHeight - 0.18f, 2.2f), new Vector3(11.6f, 0.36f, 0.42f), trimMat);
 
             // Central occluder baffle (Z = 8) directly north of doorway to clearly prove
             // geometry behind walls does NOT light up on a clap!
             CreateWall("Central_Occluder", mazeRoot.transform, new Vector3(0f, 0f, 8f), 7f, wallThick, wallHeight, wallMat);
+            CreatePilaster("Occluder_End_W", mazeRoot.transform, new Vector3(-3.55f, 0f, 8f), 0.52f, 0.68f, wallHeight, trimMat);
+            CreatePilaster("Occluder_End_E", mazeRoot.transform, new Vector3(3.55f, 0f, 8f), 0.52f, 0.68f, wallHeight, trimMat);
 
             // East & West flanking pillars and L-corridor walls
-            CreateWall("Pillar_W1", mazeRoot.transform, new Vector3(-6f, 0f, 11f), 1.0f, 1.0f, wallHeight, trimMat);
-            CreateWall("Pillar_E1", mazeRoot.transform, new Vector3(6f, 0f, 11f), 1.0f, 1.0f, wallHeight, trimMat);
+            CreateWall("Pillar_W1", mazeRoot.transform, new Vector3(-6f, 0f, 11f), 1.15f, 1.15f, wallHeight, wallMat);
+            CreateWall("Pillar_E1", mazeRoot.transform, new Vector3(6f, 0f, 11f), 1.15f, 1.15f, wallHeight, wallMat);
+            CreatePilaster("Pillar_W1_Cap", mazeRoot.transform, new Vector3(-6f, 0f, 11f), 1.32f, 1.32f, 0.56f, trimMat);
+            CreatePilaster("Pillar_E1_Cap", mazeRoot.transform, new Vector3(6f, 0f, 11f), 1.32f, 1.32f, 0.56f, trimMat);
 
             CreateWall("Corridor_W_Div", mazeRoot.transform, new Vector3(-6f, 0f, 17f), 6f, wallThick, wallHeight, wallMat);
             CreateWall("Corridor_E_Div", mazeRoot.transform, new Vector3(6f, 0f, 17f), 6f, wallThick, wallHeight, wallMat);
+            CreateBulkheadDoorway("MidBulkhead", mazeRoot.transform, new Vector3(0f, 0f, 17f), 6.0f, wallHeight, trimMat, wallMat);
 
             // Mid-corridor partition walls creating side rooms / blind corners
             CreateWall("Side_W_Wall", mazeRoot.transform, new Vector3(-9f, 0f, 12f), wallThick, 10f, wallHeight, wallMat);
             CreateWall("Side_E_Wall", mazeRoot.transform, new Vector3(9f, 0f, 12f), wallThick, 10f, wallHeight, wallMat);
+            CreatePilaster("Side_W_Rib", mazeRoot.transform, new Vector3(-8.7f, 0f, 12f), 0.36f, 0.65f, wallHeight, trimMat);
+            CreatePilaster("Side_E_Rib", mazeRoot.transform, new Vector3(8.7f, 0f, 12f), 0.36f, 0.65f, wallHeight, trimMat);
 
-            // Rear Exit Room landmark (placeholder industrial door frame)
-            CreateWall("Exit_Frame_L", mazeRoot.transform, new Vector3(-1.2f, 0f, 23.6f), 0.35f, 0.35f, 2.8f, trimMat);
-            CreateWall("Exit_Frame_R", mazeRoot.transform, new Vector3(1.2f, 0f, 23.6f), 0.35f, 0.35f, 2.8f, trimMat);
-            CreateWall("Exit_Frame_Top", mazeRoot.transform, new Vector3(0f, 2.5f, 23.6f), 2.75f, 0.35f, 0.35f, trimMat);
+            // Rear Exit Room landmark (chamfered industrial bulkhead frame)
+            CreateBulkheadDoorway("ExitBulkhead", mazeRoot.transform, new Vector3(0f, 0f, 23.6f), 2.5f, wallHeight, trimMat, wallMat);
+        }
+
+        private static void CreatePilaster(string name, Transform parent, Vector3 baseCenter, float sizeX, float sizeZ, float height, Material mat)
+        {
+            CreateBox(name, parent, new Vector3(baseCenter.x, baseCenter.y + height * 0.5f, baseCenter.z), new Vector3(sizeX, height, sizeZ), mat);
+        }
+
+        // Builds the chamfered top-corner industrial bulkhead doorway silhouette matching the corridor look
+        private static void CreateBulkheadDoorway(string name, Transform parent, Vector3 centerBase, float openingWidth, float wallHeight, Material trimMat, Material wallMat)
+        {
+            GameObject group = new GameObject(name);
+            group.transform.SetParent(parent, false);
+            group.transform.position = centerBase;
+
+            float halfW = openingWidth * 0.5f;
+            float jambW = 0.28f;
+            float jambD = 0.62f;
+            float lintelY = 2.82f;
+            float lintelH = wallHeight - lintelY;
+
+            CreateBox("Jamb_L", group.transform, new Vector3(-halfW, lintelY * 0.5f, 0f), new Vector3(jambW, lintelY, jambD), trimMat);
+            CreateBox("Jamb_R", group.transform, new Vector3(halfW, lintelY * 0.5f, 0f), new Vector3(jambW, lintelY, jambD), trimMat);
+            CreateBox("Lintel", group.transform, new Vector3(0f, lintelY + lintelH * 0.5f, 0f), new Vector3(openingWidth + jambW, lintelH, jambD + 0.14f), wallMat);
+
+            // 45-degree chamfered upper corner gussets for the signature bulkhead profile
+            GameObject chamferL = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            chamferL.name = "Chamfer_L";
+            chamferL.transform.SetParent(group.transform, false);
+            chamferL.transform.localPosition = new Vector3(-halfW + 0.32f, lintelY - 0.16f, 0f);
+            chamferL.transform.localRotation = Quaternion.Euler(0f, 0f, 45f);
+            chamferL.transform.localScale = new Vector3(0.62f, 0.26f, jambD + 0.04f);
+            chamferL.isStatic = true;
+            chamferL.GetComponent<MeshRenderer>().sharedMaterial = trimMat;
+
+            GameObject chamferR = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            chamferR.name = "Chamfer_R";
+            chamferR.transform.SetParent(group.transform, false);
+            chamferR.transform.localPosition = new Vector3(halfW - 0.32f, lintelY - 0.16f, 0f);
+            chamferR.transform.localRotation = Quaternion.Euler(0f, 0f, -45f);
+            chamferR.transform.localScale = new Vector3(0.62f, 0.26f, jambD + 0.04f);
+            chamferR.isStatic = true;
+            chamferR.GetComponent<MeshRenderer>().sharedMaterial = trimMat;
         }
 
         private static void CreateWall(string name, Transform parent, Vector3 baseCenter, float sizeX, float sizeZ, float height, Material mat)
@@ -441,11 +513,14 @@ namespace EchoMaze.Editor
             string path,
             Shader shader,
             Color baseColor,
+            Color bandColor,
             Color edgeColor,
             Color ambientTint,
             Color touchTint,
             float grain,
-            float scale)
+            float scale,
+            float smoothness,
+            float surfaceMode)
         {
             Material mat = AssetDatabase.LoadAssetAtPath<Material>(path);
             if (mat == null)
@@ -459,11 +534,14 @@ namespace EchoMaze.Editor
             }
 
             mat.SetColor("_BaseColor", baseColor);
+            mat.SetColor("_BandColor", bandColor);
             mat.SetColor("_EdgeColor", edgeColor);
             mat.SetColor("_AmbientTint", ambientTint);
             mat.SetColor("_TouchTint", touchTint);
             mat.SetFloat("_SurfaceGrain", grain);
             mat.SetFloat("_PatternScale", scale);
+            mat.SetFloat("_Smoothness", smoothness);
+            mat.SetFloat("_SurfaceMode", surfaceMode);
             EditorUtility.SetDirty(mat);
             return mat;
         }

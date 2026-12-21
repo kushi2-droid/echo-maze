@@ -26,11 +26,14 @@ Material:
     m_Ints: []
     m_Floats:
     - _PatternScale: 1
-    - _SurfaceGrain: 0.2
+    - _Smoothness: 0.34
+    - _SurfaceGrain: 0.48
+    - _SurfaceMode: 0
     m_Colors:
-    - _AmbientTint: {r: 0.1, g: 0.14, b: 0.18, a: 1}
-    - _BaseColor: {r: 0.55, g: 0.58, b: 0.62, a: 1}
-    - _EdgeColor: {r: 0.82, g: 0.94, b: 1, a: 1}
-    - _TouchTint: {r: 0.52, g: 0.62, b: 0.7, a: 1}
+    - _AmbientTint: {r: 0.05, g: 0.09, b: 0.1, a: 1}
+    - _BandColor: {r: 0.08, g: 0.12, b: 0.13, a: 1}
+    - _BaseColor: {r: 0.3, g: 0.39, b: 0.41, a: 1}
+    - _EdgeColor: {r: 0.66, g: 0.85, b: 0.87, a: 1}
+    - _TouchTint: {r: 0.38, g: 0.5, b: 0.54, a: 1}
   m_BuildTextureStacks: []
   m_AllowLocking: 1

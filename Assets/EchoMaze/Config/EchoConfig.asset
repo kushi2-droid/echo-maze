@@ -16,11 +16,11 @@ MonoBehaviour:
   cooldownDuration: 40
   maxRange: 15
   expandDuration: 2.2
-  ringWidth: 0.9
+  ringWidth: 0.85
   fadeStartNormalized: 0.45
-  ringIntensity: 2.4
-  trailIntensity: 1.25
-  echoColor: {r: 0.62, g: 0.84, b: 0.96, a: 1}
+  ringIntensity: 1.85
+  trailIntensity: 1.45
+  echoColor: {r: 0.44, g: 0.68, b: 0.71, a: 1}
   touchGlowRange: 1.5
-  touchGlowIntensity: 0.65
-  touchGlowColor: {r: 0.45, g: 0.55, b: 0.65, a: 1}
+  touchGlowIntensity: 0.85
+  touchGlowColor: {r: 0.36, g: 0.52, b: 0.55, a: 1}

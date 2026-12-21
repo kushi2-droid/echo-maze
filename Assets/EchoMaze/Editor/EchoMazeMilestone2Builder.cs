@@ -38,10 +38,8 @@ namespace EchoMaze.Editor
 
         public static void Build()
         {
-            if (!File.Exists(SourceScenePath))
-            {
-                EchoMazeMilestone1Builder.Build();
-            }
+            // Always refresh Milestone 1 base scene so visual/wall upgrades carry cleanly into Milestone 2
+            EchoMazeMilestone1Builder.Build();
 
             EntityConfig entityConfig = CreateOrLoadAsset<EntityConfig>(ConfigDir + "/EntityConfig.asset");
 
@@ -227,12 +225,15 @@ namespace EchoMaze.Editor
             }
 
             // Very dark silhouette with subtle cold-crimson edge highlight when caught in an echo pulse
-            mat.SetColor("_BaseColor", new Color(0.08f, 0.08f, 0.09f, 1f));
+            mat.SetColor("_BaseColor", new Color(0.05f, 0.06f, 0.06f, 1f));
+            mat.SetColor("_BandColor", new Color(0.02f, 0.02f, 0.03f, 1f));
             mat.SetColor("_EdgeColor", new Color(0.95f, 0.36f, 0.32f, 1f));
-            mat.SetColor("_AmbientTint", new Color(0.03f, 0.02f, 0.03f, 1f));
-            mat.SetColor("_TouchTint", new Color(0.28f, 0.16f, 0.16f, 1f));
-            mat.SetFloat("_SurfaceGrain", 0.05f);
+            mat.SetColor("_AmbientTint", new Color(0.02f, 0.02f, 0.02f, 1f));
+            mat.SetColor("_TouchTint", new Color(0.24f, 0.14f, 0.14f, 1f));
+            mat.SetFloat("_SurfaceGrain", 0.10f);
             mat.SetFloat("_PatternScale", 2.0f);
+            mat.SetFloat("_Smoothness", 0.25f);
+            mat.SetFloat("_SurfaceMode", 3f);
             EditorUtility.SetDirty(mat);
             return mat;
         }
