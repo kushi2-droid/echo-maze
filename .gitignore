@@ -1,0 +1,48 @@
+# Reference repositories (outside Assets/)
+References/
+
+# Unity generated folders
+/[Ll]ibrary/
+/[Tt]emp/
+/[Oo]bj/
+/[Bb]uild/
+/[Bb]uilds/
+/[Ll]ogs/
+/[Uu]ser[Ss]ettings/
+/[Mm]emoryCaptures/
+/[Rr]ecordings/
+
+# Visual Studio / Rider / VS Code
+.vscode/
+.vs/
+.idea/
+*.csproj
+*.unityproj
+*.sln
+*.slnx
+*.suo
+*.tmp
+*.user
+*.userprefs
+*.pidb
+*.booproj
+*.svd
+*.pdb
+*.mdb
+*.opendb
+*.VC.db
+
+# Unity test results & logs
+results.xml
+test.log
+build.log
+*.log
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Burst / Unity generated root artifacts
+/Data/
+/Setup Guide In-Editor Tutorial/
+

@@ -1,0 +1,19 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d511e44f5b503124eab4856a575ad029, type: 3}
+  m_Name: NoiseConfig
+  m_EditorClassIdentifier: EchoMaze.Runtime::EchoMaze.NoiseConfig
+  crouchRadius: 2
+  walkRadius: 8
+  sprintRadius: 18
+  collisionRadius: 12
+  clapRadius: 40
