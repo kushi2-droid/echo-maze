@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="en-us">
+  <head>
+    <meta charset="utf-8">
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+    <meta name="viewport" content="width=device-width, height=device-height, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>Echo Maze</title>
+    <style>
+      *, *::before, *::after {
+        box-sizing: border-box;
+      }
+      html, body {
+        width: 100%;
+        height: 100%;
+        margin: 0;
+        padding: 0;
+        overflow: hidden;
+        background: #020607;
+        color: #a9c7cb;
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+        user-select: none;
+        -webkit-user-select: none;
+        -webkit-touch-callout: none;
+        overscroll-behavior: none;
+        touch-action: none;
+      }
+      #echo-container {
+        position: fixed;
+        inset: 0;
+        width: 100vw;
+        height: 100vh;
+        height: 100svh;
+        height: 100dvh;
+        padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background: #020607;
+        overflow: hidden;
+        touch-action: none;
+      }
+      #unity-canvas {
+        width: 100%;
+        height: 100%;
+        display: block;
+        background: #020607;
+        outline: none !important;
+        border: 0;
+        touch-action: none;
+      }
+      #unity-canvas:focus,
+      #unity-canvas:focus-visible {
+        outline: none !important;
+        box-shadow: none !important;
+      }
+      #echo-loading {
+        position: fixed;
+        inset: 0;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 18px;
+        background: radial-gradient(circle at center, #081215 0%, #020607 70%);
+        z-index: 20;
+        transition: opacity 0.45s ease;
+      }
+      #echo-loading.hidden {
+        opacity: 0;
+        pointer-events: none;
+      }
+      #echo-title {
+        letter-spacing: 0.42em;
+        font-size: clamp(22px, 4vw, 38px);
+        font-weight: 300;
+        color: #c2dce0;
+        text-indent: 0.42em;
+      }
+      #echo-subtitle {
+        font-size: 12px;
+        letter-spacing: 0.22em;
+        text-transform: uppercase;
+        color: #5b797d;
+        text-indent: 0.22em;
+      }
+      #echo-bar-track {
+        width: min(320px, 72vw);
+        height: 3px;
+        background: #0d1c1f;
+        overflow: hidden;
+      }
+      #echo-bar-fill {
+        width: 0%;
+        height: 100%;
+        background: #6ea7ad;
+        transition: width 0.15s linear;
+      }
+      #echo-hint {
+        position: fixed;
+        top: 12px;
+        left: 50%;
+        transform: translateX(-50%);
+        font-size: 12px;
+        letter-spacing: 0.08em;
+        color: #8eb2b7;
+        background: rgba(2, 6, 7, 0.78);
+        border: 1px solid rgba(110, 167, 173, 0.28);
+        padding: 6px 12px;
+        z-index: 15;
+        display: none;
+        pointer-events: none;
+        white-space: nowrap;
+      }
+      #echo-error {
+        position: fixed;
+        bottom: 18px;
+        left: 50%;
+        transform: translateX(-50%);
+        font-size: 12px;
+        color: #e4918c;
+        background: rgba(20, 8, 8, 0.9);
+        border: 1px solid rgba(228, 145, 140, 0.35);
+        padding: 8px 14px;
+        z-index: 30;
+        display: none;
+        max-width: 90vw;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="echo-container">
+      <canvas id="unity-canvas" tabindex="0" aria-label="Echo Maze Game Canvas"></canvas>
+    </div>
+
+    <div id="echo-loading">
+      <div id="echo-title">ECHO MAZE</div>
+      <div id="echo-subtitle">Sound gives vision. Sound brings danger.</div>
+      <div id="echo-bar-track"><div id="echo-bar-fill"></div></div>
+    </div>
+
+    <div id="echo-hint">Pointer lock unavailable — hold mouse button and drag to look</div>
+    <div id="echo-error"></div>
+
+    <script>
+      // Global pointer-lock guard so restricted browsers/webviews/iframes never trigger
+      // WrongDocumentError popups or uncaught promise rejections.
+      window.__echoMazePointerLockBlocked = false;
+      (function installPointerLockSafety() {
+        const showFallbackHint = () => {
+          window.__echoMazePointerLockBlocked = true;
+          const hint = document.getElementById("echo-hint");
+          if (hint && hint.style.display !== "block") {
+            hint.style.display = "block";
+            setTimeout(() => { hint.style.display = "none"; }, 5000);
+          }
+        };
+
+        const nativeRequest = Element.prototype.requestPointerLock;
+        if (typeof nativeRequest !== "function") {
+          showFallbackHint();
+          return;
+        }
+
+        Element.prototype.requestPointerLock = function () {
+          try {
+            const res = nativeRequest.apply(this, arguments);
+            if (res && typeof res.catch === "function") {
+              return res.catch((err) => {
+                if (err && (err.name === "WrongDocumentError" || err.name === "SecurityError" || err.name === "NotAllowedError" || err.name === "NotSupportedError")) {
+                  showFallbackHint();
+                  return undefined;
+                }
+                showFallbackHint();
+                return undefined;
+              });
+            }
+            return res;
+          } catch (err) {
+            showFallbackHint();
+            return undefined;
+          }
+        };
+
+        window.addEventListener("unhandledrejection", (event) => {
+          const reason = event && event.reason;
+          const msg = reason ? (reason.name || "") + " " + (reason.message || String(reason)) : "";
+          if (/pointer lock|WrongDocumentError/i.test(msg)) {
+            showFallbackHint();
+            event.preventDefault();
+          }
+        });
+
+        window.addEventListener("error", (event) => {
+          const msg = event && event.message ? String(event.message) : "";
+          if (/pointer lock|WrongDocumentError/i.test(msg)) {
+            showFallbackHint();
+            event.preventDefault();
+          }
+        });
+      })();
+
+      // Keep alert() from popping up for benign pointer-lock rejections inside Unity's loader.
+      const nativeAlert = window.alert;
+      window.alert = function (msg) {
+        if (typeof msg === "string" && /pointer lock|WrongDocumentError/i.test(msg)) {
+          window.__echoMazePointerLockBlocked = true;
+          console.warn("[EchoMaze] Suppressed pointer-lock alert:", msg);
+          return;
+        }
+        return nativeAlert.apply(window, arguments);
+      };
+    </script>
+
+    <script src="Build/WebGL.loader.js"></script>
+    <script>
+      const canvas = document.querySelector("#unity-canvas");
+      const loading = document.querySelector("#echo-loading");
+      const barFill = document.querySelector("#echo-bar-fill");
+      const errBox = document.querySelector("#echo-error");
+
+      function showBanner(msg, type) {
+        if (typeof msg === "string" && /pointer lock|WrongDocumentError/i.test(msg)) {
+          window.__echoMazePointerLockBlocked = true;
+          console.warn("[EchoMaze]", msg);
+          return;
+        }
+        if (type === "error") {
+          errBox.textContent = msg;
+          errBox.style.display = "block";
+        } else {
+          console.log("[EchoMaze]", msg);
+        }
+      }
+
+      // Prevent Space / Arrow keys from scrolling the page in embedded frames.
+      window.addEventListener("keydown", (e) => {
+        if (["Space", "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"].includes(e.code)) {
+          e.preventDefault();
+        }
+      }, { passive: false });
+
+      createUnityInstance(canvas, {
+        arguments: [],
+        dataUrl: "Build/WebGL.data.unityweb",
+        frameworkUrl: "Build/WebGL.framework.js.unityweb",
+        codeUrl: "Build/WebGL.wasm.unityweb",
+        streamingAssetsUrl: "StreamingAssets",
+        companyName: "DefaultCompany",
+        productName: "Echo Maze",
+        productVersion: "0.1.0",
+        showBanner: showBanner,
+        matchWebGLToCanvasSize: true,
+        devicePixelRatio: Math.min(window.devicePixelRatio || 1, 2),
+      }, (progress) => {
+        barFill.style.width = Math.round(progress * 100) + "%";
+      }).then((unityInstance) => {
+        loading.classList.add("hidden");
+        setTimeout(() => { loading.style.display = "none"; }, 500);
+        canvas.focus();
+      }).catch((message) => {
+        if (typeof message === "string" && /pointer lock|WrongDocumentError/i.test(message)) {
+          window.__echoMazePointerLockBlocked = true;
+          return;
+        }
+        errBox.textContent = "Failed to load Echo Maze: " + message;
+        errBox.style.display = "block";
+      });
+    </script>
+  </body>
+</html>
