@@ -31,6 +31,8 @@ namespace EchoMaze
 
         [Header("Menu / End Screen Text")]
         [SerializeField] private Text menuSeedText;
+        [SerializeField] private Text menuLightText;
+        [SerializeField] private Text pauseLightText;
         [SerializeField] private Image easyDiffImage;
         [SerializeField] private Image mediumDiffImage;
         [SerializeField] private Image hardDiffImage;
@@ -60,6 +62,8 @@ namespace EchoMaze
             Text prompt,
             Text toast,
             Text menuSeed,
+            Text menuLight,
+            Text pauseLight,
             Image easyImg,
             Image mediumImg,
             Image hardImg,
@@ -80,6 +84,8 @@ namespace EchoMaze
             promptText = prompt;
             toastText = toast;
             menuSeedText = menuSeed;
+            menuLightText = menuLight;
+            pauseLightText = pauseLight;
             easyDiffImage = easyImg;
             mediumDiffImage = mediumImg;
             hardDiffImage = hardImg;
@@ -93,6 +99,7 @@ namespace EchoMaze
             {
                 session.OnPhaseChanged += HandlePhaseChanged;
                 session.OnDifficultyChanged += UpdateDifficultyVisuals;
+                session.OnScreenLightChanged += UpdateScreenLightVisuals;
                 session.OnLivesChanged += UpdateLivesPips;
                 session.OnToastMessage += ShowToast;
             }
@@ -108,6 +115,7 @@ namespace EchoMaze
             {
                 session.OnPhaseChanged -= HandlePhaseChanged;
                 session.OnDifficultyChanged -= UpdateDifficultyVisuals;
+                session.OnScreenLightChanged -= UpdateScreenLightVisuals;
                 session.OnLivesChanged -= UpdateLivesPips;
                 session.OnToastMessage -= ShowToast;
             }
@@ -126,6 +134,7 @@ namespace EchoMaze
             {
                 HandlePhaseChanged(session.Phase);
                 UpdateDifficultyVisuals(session.SelectedDifficulty);
+                UpdateScreenLightVisuals(session.ScreenLightLevel);
                 UpdateLivesPips(session.LivesRemaining);
             }
         }
@@ -231,7 +240,16 @@ namespace EchoMaze
             if (hardDiffImage != null) hardDiffImage.color = mode == DifficultyMode.Hard ? diffSelectedColor : diffUnselectedColor;
         }
 
+        private void UpdateScreenLightVisuals(float level)
+        {
+            string label = $"LIGHT  {Mathf.RoundToInt(level * 100f)}%";
+            if (menuLightText != null) menuLightText.text = label;
+            if (pauseLightText != null) pauseLightText.text = label;
+        }
+
         // Button hooks (wired persistently by EchoMazeFinalBuilder)
+        public void OnLightDownClicked() => session?.StepScreenLight(-0.15f);
+        public void OnLightUpClicked() => session?.StepScreenLight(0.15f);
         public void OnEasyDifficultyClicked() => session?.SetDifficulty(DifficultyMode.Easy);
         public void OnMediumDifficultyClicked() => session?.SetDifficulty(DifficultyMode.Medium);
         public void OnHardDifficultyClicked() => session?.SetDifficulty(DifficultyMode.Hard);

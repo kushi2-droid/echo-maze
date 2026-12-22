@@ -29,8 +29,12 @@ namespace EchoMaze
         [SerializeField] private AdaptiveBehaviourTracker adaptiveTracker;
         [SerializeField] private MazeGeneratorRuntime mazeGenerator;
 
+        private static readonly int ScreenLightParamsId = Shader.PropertyToID("_ScreenLightParams");
+        private const string ScreenLightPrefKey = "EchoMaze_ScreenLight";
+
         public GamePhase Phase { get; private set; } = GamePhase.MainMenu;
         public DifficultyMode SelectedDifficulty { get; private set; } = DifficultyMode.Hard;
+        public float ScreenLightLevel { get; private set; } = 0.45f;
         public int LivesRemaining { get; private set; } = 3;
         public int MaxLives => config != null ? Mathf.Max(1, config.startingLives) : 3;
         public int CurrentSeed { get; private set; } = 4242;
@@ -44,6 +48,7 @@ namespace EchoMaze
 
         public event Action<GamePhase> OnPhaseChanged;
         public event Action<DifficultyMode> OnDifficultyChanged;
+        public event Action<float> OnScreenLightChanged;
         public event Action<int> OnLivesChanged;
         public event Action<string> OnToastMessage;
 
@@ -84,6 +89,7 @@ namespace EchoMaze
                 SelectedDifficulty = config.defaultDifficulty;
                 echoController?.SetCooldownDuration(config.GetCooldownForDifficulty(SelectedDifficulty));
             }
+            ApplyScreenLight(PlayerPrefs.GetFloat(ScreenLightPrefKey, 0.45f), false);
             BindEvents();
         }
 
@@ -97,6 +103,7 @@ namespace EchoMaze
             LivesRemaining = config.startingLives;
             SelectedDifficulty = config.defaultDifficulty;
             echoController?.SetCooldownDuration(config.GetCooldownForDifficulty(SelectedDifficulty));
+            ApplyScreenLight(PlayerPrefs.GetFloat(ScreenLightPrefKey, 0.45f), false);
 
             _feedbackSource = gameObject.AddComponent<AudioSource>();
             _feedbackSource.spatialBlend = 0f;
@@ -162,6 +169,35 @@ namespace EchoMaze
             }
         }
 
+        public void SetScreenLight(float level)
+        {
+            ApplyScreenLight(level, true);
+        }
+
+        public void StepScreenLight(float delta)
+        {
+            ApplyScreenLight(ScreenLightLevel + delta, true);
+        }
+
+        private void ApplyScreenLight(float level, bool persist)
+        {
+            ScreenLightLevel = Mathf.Clamp01(Mathf.Round(level * 20f) / 20f);
+            // Carefully tuned so 0% is abyssal black, 45% lifts phone screen crush while keeping horror,
+            // and 100% stays moody steel-teal with dark far corridors & void-black creature silhouette.
+            float ambientVis = Mathf.Lerp(0.0f, 0.088f, ScreenLightLevel);
+            float brightnessBoost = Mathf.Lerp(0.95f, 1.95f, ScreenLightLevel);
+            float shadowGamma = Mathf.Lerp(1.0f, 1.48f, ScreenLightLevel);
+            Shader.SetGlobalVector(ScreenLightParamsId, new Vector4(ambientVis, brightnessBoost, shadowGamma, 1f));
+
+            if (persist)
+            {
+                PlayerPrefs.SetFloat(ScreenLightPrefKey, ScreenLightLevel);
+                PlayerPrefs.Save();
+            }
+
+            OnScreenLightChanged?.Invoke(ScreenLightLevel);
+        }
+
         public void SetDifficulty(DifficultyMode mode)
         {
             SelectedDifficulty = mode;
@@ -215,7 +251,8 @@ namespace EchoMaze
             pauseController?.SetGameplayActive(true);
             OnLivesChanged?.Invoke(LivesRemaining);
             SetPhase(GamePhase.Playing);
-            OnToastMessage?.Invoke("SPACE TO CLAP  •  FOLLOW THE EXIT HUM");
+            bool touchOn = GamePauseController.SuppressPointerLock;
+            OnToastMessage?.Invoke(touchOn ? "TAP FLASH TO SEE  |  FOLLOW THE EXIT HUM" : "SPACE TO CLAP  |  FOLLOW THE EXIT HUM");
         }
 
         public void RetrySameSeed()

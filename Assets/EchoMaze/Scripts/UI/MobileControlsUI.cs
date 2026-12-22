@@ -24,9 +24,12 @@ namespace EchoMaze
         [Header("Containers")]
         [SerializeField] private GameObject dpadGroup;
         [SerializeField] private GameObject touchActionGroup;
+        [SerializeField] private RectTransform echoRingRect;
+        [SerializeField] private RectTransform livesRect;
         [SerializeField] private GameObject pauseCornerButton;
         [SerializeField] private GameObject desktopHintText;
         [SerializeField] private Text pauseToggleLabel;
+        [SerializeField] private CanvasScaler canvasScaler;
 
         [Header("D-Pad Buttons")]
         [SerializeField] private TouchHoldButton upBtn;
@@ -46,6 +49,10 @@ namespace EchoMaze
         public bool SprintToggled { get; private set; }
         public bool CrouchToggled { get; private set; }
 
+        private int _lastW = -1;
+        private int _lastH = -1;
+        private Rect _lastSafe;
+
 #if UNITY_WEBGL && !UNITY_EDITOR
         [DllImport("__Internal")]
         private static extern int EchoMaze_IsTouchDevice();
@@ -59,9 +66,12 @@ namespace EchoMaze
             GameSessionManager sessionMgr,
             GameObject dpad,
             GameObject actionGrp,
+            RectTransform ringRect,
+            RectTransform livesContainer,
             GameObject pauseBtn,
             GameObject desktopHint,
             Text pauseToggleTxt,
+            CanvasScaler scaler,
             TouchHoldButton up,
             TouchHoldButton down,
             TouchHoldButton left,
@@ -77,9 +87,12 @@ namespace EchoMaze
             session = sessionMgr;
             dpadGroup = dpad;
             touchActionGroup = actionGrp;
+            echoRingRect = ringRect;
+            livesRect = livesContainer;
             pauseCornerButton = pauseBtn;
             desktopHintText = desktopHint;
             pauseToggleLabel = pauseToggleTxt;
+            canvasScaler = scaler;
             upBtn = up;
             downBtn = down;
             leftBtn = left;
@@ -92,6 +105,7 @@ namespace EchoMaze
         private void Start()
         {
             bool detectTouch = Application.isMobilePlatform || Input.touchSupported;
+
 #if UNITY_WEBGL && !UNITY_EDITOR
             detectTouch = detectTouch || (EchoMaze_IsTouchDevice() != 0);
 #endif
@@ -101,7 +115,104 @@ namespace EchoMaze
                 detectTouch = true;
             }
 
+            ApplyResponsiveLayout(true);
             SetControlsEnabled(detectTouch);
+        }
+
+        public void ApplyResponsiveLayout(bool force = false)
+        {
+            int w = Mathf.Max(1, Screen.width);
+            int h = Mathf.Max(1, Screen.height);
+            Rect safe = Screen.safeArea;
+            if (!force && w == _lastW && h == _lastH && safe == _lastSafe)
+            {
+                return;
+            }
+            _lastW = w;
+            _lastH = h;
+            _lastSafe = safe;
+
+            bool portrait = h > w;
+            if (canvasScaler != null)
+            {
+                canvasScaler.referenceResolution = portrait ? new Vector2(720f, 1280f) : new Vector2(1280f, 720f);
+                canvasScaler.matchWidthOrHeight = portrait ? 0f : 0.65f;
+            }
+
+            // Convert safe-area pixel margins into canvas units
+            float scaleFactor = 1f;
+            if (canvasScaler != null)
+            {
+                float rw = canvasScaler.referenceResolution.x;
+                float rh = canvasScaler.referenceResolution.y;
+                float m = canvasScaler.matchWidthOrHeight;
+                scaleFactor = Mathf.Pow(w / rw, 1f - m) * Mathf.Pow(h / rh, m);
+            }
+            if (scaleFactor < 0.001f) scaleFactor = 1f;
+
+            float safeLeft = Mathf.Max(0f, safe.xMin) / scaleFactor;
+            float safeRight = Mathf.Max(0f, w - safe.xMax) / scaleFactor;
+            float safeBottom = Mathf.Max(0f, safe.yMin) / scaleFactor;
+            float safeTop = Mathf.Max(0f, h - safe.yMax) / scaleFactor;
+
+            float padX = portrait ? 24f : 32f;
+            float padBottom = (portrait ? 48f : 32f) + safeBottom;
+            float padTop = (portrait ? 34f : 26f) + safeTop;
+
+            float logicalW = w / scaleFactor;
+            // Ensure D-Pad + Flash ring + comfortable gap never clip or overlap on narrow phones
+            float clusterScale = portrait
+                ? Mathf.Clamp((logicalW - padX * 2f - 64f) / 480f, 0.72f, 1.0f)
+                : Mathf.Clamp((logicalW - padX * 2f - 120f) / 640f, 0.80f, 1.0f);
+
+            if (dpadGroup != null)
+            {
+                RectTransform rt = dpadGroup.GetComponent<RectTransform>();
+                if (rt != null)
+                {
+                    rt.anchorMin = new Vector2(0f, 0f);
+                    rt.anchorMax = new Vector2(0f, 0f);
+                    rt.pivot = new Vector2(0f, 0f);
+                    rt.localScale = Vector3.one * clusterScale;
+                    rt.anchoredPosition = new Vector2(padX + safeLeft, padBottom);
+                }
+            }
+
+            if (echoRingRect != null)
+            {
+                echoRingRect.anchorMin = new Vector2(1f, 0f);
+                echoRingRect.anchorMax = new Vector2(1f, 0f);
+                echoRingRect.pivot = new Vector2(1f, 0f);
+                echoRingRect.localScale = Vector3.one * clusterScale;
+                echoRingRect.anchoredPosition = new Vector2(-(padX + safeRight), padBottom);
+            }
+
+            if (touchActionGroup != null)
+            {
+                RectTransform rt = touchActionGroup.GetComponent<RectTransform>();
+                if (rt != null)
+                {
+                    rt.anchorMin = new Vector2(1f, 0f);
+                    rt.anchorMax = new Vector2(1f, 0f);
+                    rt.pivot = new Vector2(1f, 0f);
+                    rt.localScale = Vector3.one * clusterScale;
+                    rt.anchoredPosition = new Vector2(-(padX + safeRight), padBottom + 168f * clusterScale);
+                }
+            }
+
+            if (pauseCornerButton != null)
+            {
+                RectTransform rt = pauseCornerButton.GetComponent<RectTransform>();
+                if (rt != null)
+                {
+                    rt.anchoredPosition = new Vector2(-(padX + safeRight), -padTop);
+                }
+            }
+
+            if (livesRect != null)
+            {
+                livesRect.anchoredPosition = new Vector2(padX + safeLeft, -padTop - 8f);
+            }
         }
 
         public void SetControlsEnabled(bool enabled)
@@ -147,6 +258,8 @@ namespace EchoMaze
 
         private void Update()
         {
+            ApplyResponsiveLayout(false);
+
             if (player == null) return;
 
             if (ControlsEnabled && !GamePauseController.IsPaused && (session == null || session.Phase == GamePhase.Playing))

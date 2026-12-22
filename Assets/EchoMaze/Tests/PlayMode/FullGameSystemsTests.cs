@@ -220,7 +220,7 @@ namespace EchoMaze.Tests
             var pauseBtn = new GameObject("PauseBtn");
             var hint = new GameObject("Hint");
 
-            mobile.Configure(null, echo, null, null, null, dpad, actions, pauseBtn, hint, null, null, null, null, null, null, null, null);
+            mobile.Configure(null, echo, null, null, null, dpad, actions, null, null, pauseBtn, hint, null, null, null, null, null, null, null, null, null);
             mobile.SetControlsEnabled(true);
             Assert.IsTrue(mobile.ControlsEnabled);
             Assert.IsTrue(dpad.activeSelf);
@@ -296,6 +296,77 @@ namespace EchoMaze.Tests
             Assert.IsFalse(GamePauseController.SuppressPointerLock);
 
             Object.DestroyImmediate(host);
+        }
+
+        [Test]
+        public void ScreenLight_ClampsPersistsAndFiresEvent()
+        {
+            float prevPref = PlayerPrefs.GetFloat("EchoMaze_ScreenLight", 0.45f);
+            try
+            {
+                var sessionCfg = ScriptableObject.CreateInstance<GameSessionConfig>();
+                var host = new GameObject("ScreenLightTest");
+                var session = host.AddComponent<GameSessionManager>();
+                session.Configure(sessionCfg, null, null, null, null, null, null, null, null);
+
+                float lastEvent = -1f;
+                session.OnScreenLightChanged += val => lastEvent = val;
+
+                session.SetScreenLight(0.45f);
+                Assert.AreEqual(0.45f, session.ScreenLightLevel, 1e-4f);
+                Assert.AreEqual(0.45f, lastEvent, 1e-4f);
+
+                session.StepScreenLight(0.15f);
+                Assert.AreEqual(0.60f, session.ScreenLightLevel, 1e-4f);
+                Assert.AreEqual(0.60f, PlayerPrefs.GetFloat("EchoMaze_ScreenLight", -1f), 1e-4f);
+
+                session.SetScreenLight(5f);
+                Assert.AreEqual(1.0f, session.ScreenLightLevel, 1e-4f);
+
+                session.SetScreenLight(-2f);
+                Assert.AreEqual(0.0f, session.ScreenLightLevel, 1e-4f);
+
+                Object.DestroyImmediate(host);
+                Object.DestroyImmediate(sessionCfg);
+            }
+            finally
+            {
+                PlayerPrefs.SetFloat("EchoMaze_ScreenLight", prevPref);
+                PlayerPrefs.Save();
+            }
+        }
+
+        [Test]
+        public void MobileControls_ApplyResponsiveLayout_PositionsInsideViewport()
+        {
+            var canvasGo = new GameObject("ResponsiveTestCanvas");
+            var scaler = canvasGo.AddComponent<UnityEngine.UI.CanvasScaler>();
+            var dpad = new GameObject("DPad", typeof(RectTransform));
+            var ring = new GameObject("Ring", typeof(RectTransform));
+            var actions = new GameObject("Actions", typeof(RectTransform));
+            var lives = new GameObject("Lives", typeof(RectTransform));
+            var pauseBtn = new GameObject("PauseBtn", typeof(RectTransform));
+            dpad.transform.SetParent(canvasGo.transform, false);
+            ring.transform.SetParent(canvasGo.transform, false);
+            actions.transform.SetParent(canvasGo.transform, false);
+            lives.transform.SetParent(canvasGo.transform, false);
+            pauseBtn.transform.SetParent(canvasGo.transform, false);
+
+            var mobile = canvasGo.AddComponent<MobileControlsUI>();
+            mobile.Configure(
+                null, null, null, null, null,
+                dpad, actions, ring.GetComponent<RectTransform>(), lives.GetComponent<RectTransform>(),
+                pauseBtn, null, null, scaler,
+                null, null, null, null, null, null, null);
+
+            mobile.ApplyResponsiveLayout(true);
+
+            Assert.Greater(dpad.GetComponent<RectTransform>().anchoredPosition.y, 0f);
+            Assert.Greater(ring.GetComponent<RectTransform>().anchoredPosition.y, 0f);
+            Assert.Greater(actions.GetComponent<RectTransform>().anchoredPosition.y, ring.GetComponent<RectTransform>().anchoredPosition.y);
+            Assert.Greater(dpad.GetComponent<RectTransform>().localScale.x, 0.5f);
+
+            Object.DestroyImmediate(canvasGo);
         }
     }
 }

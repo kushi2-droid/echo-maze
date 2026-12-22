@@ -58,6 +58,7 @@ Shader "EchoMaze/EchoSurface"
             float4 _EchoStyle;       // x = ring width (m), y = fade multiplier (0..1), z = ring intensity, w = trail intensity
             float4 _EchoColor;       // rgb = pulse hue
             float4 _TouchOrigin;     // xyz = player touch glow world pos, w = touch radius (m)
+            float4 _ScreenLightParams; // x = near-field ambient vis, y = brightness boost, z = shadow gamma, w = initialized
 
             struct Attributes
             {
@@ -264,8 +265,21 @@ Shader "EchoMaze/EchoSurface"
                 float NdotV = saturate(dot(normalWS, viewDirWS));
                 half fresnel = pow(1.0h - (half)NdotV, 2.8h);
 
-                // Start from absolute pitch blackness
+                // Start from absolute pitch blackness, plus optional player-controlled near-field Screen Light
+                // (preserves abyssal far corridors & keeps the void-black entity hidden in the dark!)
+                half ambientVis = _ScreenLightParams.w > 0.5 ? (half)_ScreenLightParams.x : 0.036h;
+                half brightnessBoost = _ScreenLightParams.w > 0.5 ? (half)_ScreenLightParams.y : 1.32h;
+                half shadowGamma = _ScreenLightParams.w > 0.5 ? (half)_ScreenLightParams.z : 1.24h;
+
                 half3 color = half3(0.0h, 0.0h, 0.0h);
+                int surfaceMode = (int)round(_SurfaceMode);
+                if (surfaceMode != 3 && ambientVis > 0.001h)
+                {
+                    float camDist = distance(input.positionWS, _WorldSpaceCameraPos);
+                    half nearMask = (half)smoothstep(10.5, 1.5, camDist);
+                    half nearShade = lerp(0.55h, 1.0h, (half)NdotV);
+                    color += albedo * half3(0.68h, 0.92h, 0.96h) * (ambientVis * nearMask * nearShade);
+                }
 
                 #if defined(_ADDITIONAL_LIGHTS)
                 InputData inputData = (InputData)0;
@@ -327,7 +341,7 @@ Shader "EchoMaze/EchoSurface"
                             // Subtle rim on silhouette edges (reads pillars & doorways clearly)
                             trailCol += _EdgeColor.rgb * (fresnel * 0.16h * trail);
 
-                            color += (ringCol + trailCol) * echoFade * shadowAtten;
+                            color += (ringCol + trailCol) * echoFade * shadowAtten * brightnessBoost;
                         }
                     }
                     else if (isTouchLight)
@@ -336,14 +350,19 @@ Shader "EchoMaze/EchoSurface"
                         float touchRadius = max(_TouchOrigin.w, 0.001);
                         float d = distance(input.positionWS, _TouchOrigin.xyz);
                         half touchFalloff = (half)saturate(1.0 - d / touchRadius);
-                        touchFalloff = pow(touchFalloff, 1.55h);
-                        half shade = lerp(0.32h, 1.12h, NdotL);
-                        color += (albedo * _TouchTint.rgb * shade + _TouchTint.rgb * spec * 1.1h) * (touchFalloff * 1.05h) * shadowAtten;
+                        touchFalloff = pow(touchFalloff, 1.45h);
+                        half shade = lerp(0.35h, 1.15h, NdotL);
+                        color += (albedo * _TouchTint.rgb * shade + _TouchTint.rgb * spec * 1.1h) * (touchFalloff * 1.22h * brightnessBoost) * shadowAtten;
                     }
                 LIGHT_LOOP_END
                 #endif
 
+                // Subtle gamma lift fights OLED/LCD near-black crush on phones without turning fog milky grey
                 color = MixFog(color, input.fogFactor);
+                if (shadowGamma > 1.001h)
+                {
+                    color = pow(max(color, half3(0.0h, 0.0h, 0.0h)), 1.0h / shadowGamma);
+                }
                 return half4(color, 1.0h);
             }
             ENDHLSL

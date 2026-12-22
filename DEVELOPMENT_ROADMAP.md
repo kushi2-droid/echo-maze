@@ -8,7 +8,8 @@ Unity `6000.7.1f1` | URP `17.7.0` (Forward+) | Input System `6.7.0` | uGUI `2.7.
 
 - [x] **M1 — WebGL Fixes & Compatibility:** Custom responsive dark template (`Assets/WebGLTemplates/EchoMaze/`), pointer-lock safety patch + `.jslib` + drag-to-look fallback, boosted `1.5 m` touch glow, replaced obsolete `FindFirstObjectByType` with `FindAnyObjectByType` (0 warnings).
 - [x] **M2 — Final Creature Model & Animations (Blender `5.3.1` FBX):** Sculpted low-poly void-black gaunt humanoid (`Tools/build_creature_blender.py` → `Tools/EchoCreature.blend` → `Assets/EchoMaze/Models/EchoCreature.fbx`, `858` verts / `1,548` tris, 16-bone Armature, `Idle`/`Watch`/`Walk`/`Hunt` actions, `1 unit = 1 m`), wired into `CreatureAnimator.cs` (Mode A Invisible Presence / Mode B Rare Visual Reveal).
-- [x] **Mobile Controls Upgrade:** Multi-touch D-Pad (`TouchHoldButton.cs`), tappable **FLASH** echo/countdown ring button, `RUN` / `CROUCH` toggles, contextual `OPEN AIRLOCK` button, top-right `II` Pause button, simultaneous off-UI touch drag-to-look, `touch-action: none` in WebGL template, auto-detect touch/narrow screen + `TOUCH UI: ON/OFF` toggle in Pause Menu (`MobileControlsUI.cs`).
+- [x] **Mobile Controls Upgrade:** Multi-touch D-Pad (`DPadArrow.png` + `TouchHoldButton.cs`), tappable **FLASH** echo/countdown ring button, `RUN` / `CROUCH` toggles, contextual `OPEN AIRLOCK` button, top-right `II` Pause button, simultaneous off-UI touch drag-to-look, `100svh`/`100dvh` + `viewport-fit=cover` + `Screen.safeArea` responsive layout (`MobileControlsUI.ApplyResponsiveLayout`), `touch-action: none` in WebGL template, auto-detect touch/narrow screen + `TOUCH UI: ON/OFF` toggle in Pause Menu.
+- [x] **Screen Light Adjuster:** Player-controlled `LIGHT - / +` stepper (`0%–100%`, persisted via `PlayerPrefs`, default `45%`) on both **Main Menu** and **Pause Menu** driving `_ScreenLightParams` in `EchoSurface.shader` to lift crushed near-blacks on phone screens while keeping far corridors pitch black and the void-black monster hidden.
 - [x] **M3 — Corridor Watcher & Stalker Behaviour:** `CorridorWatcherController.cs` (distant valid NavMesh sightline, no point-blank spawns, vanishes when echo fades) + `EntityAI.cs` stalking last-known noise position after echo fades (never reads live player transform).
 - [x] **M4 — Delayed Echo Mimicry:** `EchoMimicSystem.cs` (records real previous player claps/sprints/walks, replays distorted spatial echoes after configurable delay, ignores self-mimicry).
 - [x] **M5 — Adaptive AI Integration:** `AdaptiveBehaviourTracker.cs` wired to `EntityAI` + `EchoMimicSystem` + life-loss escalation hooks (strict caps, noise-only).
@@ -21,5 +22,4 @@ Unity `6000.7.1f1` | URP `17.7.0` (Forward+) | Input System `6.7.0` | uGUI `2.7.
 ## Next / Future
 
 - [ ] **Windows PC Build:** Run `BuildScript.BuildWindows` (`Builds/Windows/EchoMaze.exe`) once ready for desktop release.
-- [ ] **Optional Blender Pass:** Replace procedural creature rig and modular walls with authored Blender FBX models (1 unit = 1 m) if Blender is installed.
 - [ ] **Optional Audio Polish:** Swap procedural synthesized clips for final studio/licensed horror foley.

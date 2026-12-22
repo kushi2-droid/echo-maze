@@ -350,8 +350,8 @@ namespace EchoMaze.Editor
             canvas.renderMode = RenderMode.ScreenSpaceOverlay;
             CanvasScaler scaler = canvasGo.AddComponent<CanvasScaler>();
             scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
-            scaler.referenceResolution = new Vector2(1920f, 1080f);
-            scaler.matchWidthOrHeight = 0.5f;
+            scaler.referenceResolution = new Vector2(1280f, 720f);
+            scaler.matchWidthOrHeight = 0.65f;
             canvasGo.AddComponent<GraphicRaycaster>();
 
             EchoMazeUIController ui = canvasGo.AddComponent<EchoMazeUIController>();
@@ -463,15 +463,15 @@ namespace EchoMaze.Editor
             actRt.anchorMax = new Vector2(1f, 0f);
             actRt.pivot = new Vector2(1f, 0f);
             actRt.anchoredPosition = new Vector2(-38f, 212f);
-            actRt.sizeDelta = new Vector2(210f, 150f);
+            actRt.sizeDelta = new Vector2(220f, 150f);
 
-            Button runBtn = CreateTouchActionButton("RunButton", actionRoot.transform, font, new Vector2(-58f, -44f), new Vector2(96f, 52f), "RUN");
+            Button runBtn = CreateTouchActionButton("RunButton", actionRoot.transform, font, new Vector2(-56f, -44f), new Vector2(96f, 52f), "RUN");
             UnityEventTools.AddPersistentListener(runBtn.onClick, mobileUI.OnToggleSprint);
 
-            Button crouchBtn = CreateTouchActionButton("CrouchButton", actionRoot.transform, font, new Vector2(50f, -44f), new Vector2(106f, 52f), "CROUCH");
+            Button crouchBtn = CreateTouchActionButton("CrouchButton", actionRoot.transform, font, new Vector2(54f, -44f), new Vector2(106f, 52f), "CROUCH");
             UnityEventTools.AddPersistentListener(crouchBtn.onClick, mobileUI.OnToggleCrouch);
 
-            Button openBtn = CreateTouchActionButton("OpenAirlockButton", actionRoot.transform, font, new Vector2(0f, 24f), new Vector2(198f, 58f), "OPEN AIRLOCK");
+            Button openBtn = CreateTouchActionButton("OpenAirlockButton", actionRoot.transform, font, new Vector2(0f, 24f), new Vector2(210f, 58f), "OPEN AIRLOCK");
             openBtn.GetComponent<Image>().color = new Color(0.24f, 0.50f, 0.54f, 0.88f);
             UnityEventTools.AddPersistentListener(openBtn.onClick, mobileUI.OnOpenAirlockClicked);
             openBtn.gameObject.SetActive(false);
@@ -496,7 +496,8 @@ namespace EchoMaze.Editor
             promptText.color = new Color(0.82f, 0.95f, 0.97f, 0.95f);
             promptText.gameObject.SetActive(false);
 
-            Text toastText = CreateText("ToastLabel", hudRoot.transform, font, 20, new Vector2(0f, 180f), new Vector2(760f, 40f), "");
+            Text toastText = CreateText("ToastLabel", hudRoot.transform, font, 19, new Vector2(0f, 160f), new Vector2(640f, 54f), "");
+            toastText.horizontalOverflow = HorizontalWrapMode.Wrap;
             toastText.color = new Color(0.70f, 0.88f, 0.90f, 0.90f);
             toastText.gameObject.SetActive(false);
 
@@ -506,6 +507,7 @@ namespace EchoMaze.Editor
             Text hintText = hintGo.AddComponent<Text>();
             hintText.font = font;
             hintText.fontSize = 15;
+            hintText.horizontalOverflow = HorizontalWrapMode.Wrap;
             hintText.color = new Color(0.68f, 0.78f, 0.80f, 0.55f);
             hintText.text = "WASD Move  |  Shift Sprint  |  Ctrl Crouch  |  Space Clap  |  E Airlock  |  Esc Pause";
             hintText.raycastTarget = false;
@@ -514,52 +516,59 @@ namespace EchoMaze.Editor
             hintRt.anchorMax = new Vector2(0f, 0f);
             hintRt.pivot = new Vector2(0f, 0f);
             hintRt.anchoredPosition = new Vector2(36f, 34f);
-            hintRt.sizeDelta = new Vector2(820f, 28f);
+            hintRt.sizeDelta = new Vector2(640f, 40f);
 
             // 2. Main Menu Panel
-            GameObject menuPanel = CreateFullOverlay("MainMenuPanel", canvasGo.transform, new Color(0.01f, 0.025f, 0.03f, 0.94f));
-            CreateText("Title", menuPanel.transform, font, 68, new Vector2(0f, 195f), new Vector2(800f, 90f), "ECHO MAZE", new Color(0.82f, 0.93f, 0.95f, 1f));
-            CreateText("Tagline", menuPanel.transform, font, 22, new Vector2(0f, 128f), new Vector2(900f, 40f), "You need sound to see.  It needs sound to find you.", new Color(0.50f, 0.68f, 0.72f, 0.92f));
-            Text menuSeedText = CreateText("SeedLabel", menuPanel.transform, font, 18, new Vector2(0f, 82f), new Vector2(400f, 30f), "SEED  4242", new Color(0.45f, 0.60f, 0.63f, 0.85f));
+            GameObject menuPanel = CreateFullOverlay("MainMenuPanel", canvasGo.transform, new Color(0.01f, 0.025f, 0.03f, 0.84f));
+            CreateText("Title", menuPanel.transform, font, 62, new Vector2(0f, 224f), new Vector2(640f, 82f), "ECHO MAZE", new Color(0.82f, 0.93f, 0.95f, 1f));
+            Text taglineText = CreateText("Tagline", menuPanel.transform, font, 20, new Vector2(0f, 162f), new Vector2(640f, 48f), "You need sound to see.  It needs sound to find you.", new Color(0.50f, 0.68f, 0.72f, 0.92f));
+            taglineText.horizontalOverflow = HorizontalWrapMode.Wrap;
+            Text menuSeedText = CreateText("SeedLabel", menuPanel.transform, font, 17, new Vector2(0f, 114f), new Vector2(400f, 28f), "SEED  4242", new Color(0.45f, 0.60f, 0.63f, 0.85f));
 
             // Difficulty Mode Selector (Easy 10s / Medium 30s / Hard 40s echo cooldown)
-            CreateText("DiffHeader", menuPanel.transform, font, 15, new Vector2(0f, 38f), new Vector2(480f, 24f), "ECHO COOLDOWN DIFFICULTY", new Color(0.56f, 0.72f, 0.75f, 0.82f));
-            Button easyBtn = CreateSmallButton("DiffEasyButton", menuPanel.transform, font, new Vector2(-170f, -2f), new Vector2(156f, 46f), "EASY  10s");
-            Button medBtn = CreateSmallButton("DiffMediumButton", menuPanel.transform, font, new Vector2(0f, -2f), new Vector2(156f, 46f), "MEDIUM  30s");
-            Button hardBtn = CreateSmallButton("DiffHardButton", menuPanel.transform, font, new Vector2(170f, -2f), new Vector2(156f, 46f), "HARD  40s");
+            CreateText("DiffHeader", menuPanel.transform, font, 14, new Vector2(0f, 74f), new Vector2(480f, 22f), "ECHO COOLDOWN DIFFICULTY", new Color(0.56f, 0.72f, 0.75f, 0.82f));
+            Button easyBtn = CreateSmallButton("DiffEasyButton", menuPanel.transform, font, new Vector2(-168f, 34f), new Vector2(156f, 46f), "EASY  10s");
+            Button medBtn = CreateSmallButton("DiffMediumButton", menuPanel.transform, font, new Vector2(0f, 34f), new Vector2(156f, 46f), "MEDIUM  30s");
+            Button hardBtn = CreateSmallButton("DiffHardButton", menuPanel.transform, font, new Vector2(168f, 34f), new Vector2(156f, 46f), "HARD  40s");
             UnityEventTools.AddPersistentListener(easyBtn.onClick, ui.OnEasyDifficultyClicked);
             UnityEventTools.AddPersistentListener(medBtn.onClick, ui.OnMediumDifficultyClicked);
             UnityEventTools.AddPersistentListener(hardBtn.onClick, ui.OnHardDifficultyClicked);
 
-            Button playBtn = CreateButton("PlayButton", menuPanel.transform, font, new Vector2(0f, -78f), "PLAY");
+            // Screen Light adjustment row (keeps horror intact while lifting crushed phone blacks)
+            Text menuLightText = CreateScreenLightRow("Menu", menuPanel.transform, font, -30f, ui);
+
+            Button playBtn = CreateButton("PlayButton", menuPanel.transform, font, new Vector2(0f, -98f), "PLAY");
             UnityEventTools.AddPersistentListener(playBtn.onClick, ui.OnPlayClicked);
 
-            Button menuNewSeedBtn = CreateButton("MenuNewSeedButton", menuPanel.transform, font, new Vector2(0f, -148f), "NEW SEED");
+            Button menuNewSeedBtn = CreateButton("MenuNewSeedButton", menuPanel.transform, font, new Vector2(0f, -162f), "NEW SEED");
             UnityEventTools.AddPersistentListener(menuNewSeedBtn.onClick, ui.OnNewSeedClicked);
 
-            CreateText("MenuHint", menuPanel.transform, font, 14, new Vector2(0f, -230f), new Vector2(900f, 36f), "WASD / D-Pad Move  ·  Drag Look  ·  Space / Flash  ·  E Airlock", new Color(0.48f, 0.60f, 0.62f, 0.68f));
+            Text menuHintText = CreateText("MenuHint", menuPanel.transform, font, 14, new Vector2(0f, -222f), new Vector2(640f, 42f), "WASD / D-Pad Move  |  Drag Look  |  Space / Flash  |  E Airlock", new Color(0.48f, 0.60f, 0.62f, 0.68f));
+            menuHintText.horizontalOverflow = HorizontalWrapMode.Wrap;
 
-            // 3. Pause Panel
-            GameObject pausePanel = CreateFullOverlay("PausePanel", canvasGo.transform, new Color(0f, 0f, 0f, 0.78f));
-            CreateText("PauseTitle", pausePanel.transform, font, 46, new Vector2(0f, 148f), new Vector2(400f, 64f), "PAUSED");
+            // 3. Pause Panel (lower alpha so adjusting Screen Light visibly previews the corridor behind)
+            GameObject pausePanel = CreateFullOverlay("PausePanel", canvasGo.transform, new Color(0f, 0f, 0f, 0.60f));
+            CreateText("PauseTitle", pausePanel.transform, font, 44, new Vector2(0f, 192f), new Vector2(400f, 58f), "PAUSED");
 
-            Button resumeBtn = CreateButton("ResumeButton", pausePanel.transform, font, new Vector2(0f, 52f), "RESUME");
+            Text pauseLightText = CreateScreenLightRow("Pause", pausePanel.transform, font, 118f, ui);
+
+            Button resumeBtn = CreateButton("ResumeButton", pausePanel.transform, font, new Vector2(0f, 48f), "RESUME");
             UnityEventTools.AddPersistentListener(resumeBtn.onClick, ui.OnResumeClicked);
 
             Button touchToggleBtn = CreateButton("TouchUIToggleButton", pausePanel.transform, font, new Vector2(0f, -18f), "TOUCH UI: AUTO");
             Text touchToggleLabel = touchToggleBtn.GetComponentInChildren<Text>();
             UnityEventTools.AddPersistentListener(touchToggleBtn.onClick, mobileUI.ToggleControlsEnabled);
 
-            Button pauseMenuBtn = CreateButton("PauseMainMenuButton", pausePanel.transform, font, new Vector2(0f, -88f), "MAIN MENU");
+            Button pauseMenuBtn = CreateButton("PauseMainMenuButton", pausePanel.transform, font, new Vector2(0f, -84f), "MAIN MENU");
             UnityEventTools.AddPersistentListener(pauseMenuBtn.onClick, ui.OnMainMenuClicked);
 
-            Button quitBtn = CreateButton("QuitButton", pausePanel.transform, font, new Vector2(0f, -158f), "QUIT");
+            Button quitBtn = CreateButton("QuitButton", pausePanel.transform, font, new Vector2(0f, -150f), "QUIT");
             UnityEventTools.AddPersistentListener(quitBtn.onClick, ui.OnQuitClicked);
             pausePanel.SetActive(false);
 
             mobileUI.Configure(
                 playerCtrl, echoCtrl, pauseController, mazeGen, session,
-                dpadRoot, actionRoot, pauseCornerGo, hintGo, touchToggleLabel,
+                dpadRoot, actionRoot, ringRt, livesRt, pauseCornerGo, hintGo, touchToggleLabel, scaler,
                 upBtn, downBtn, leftBtn, rightBtn,
                 runBtn.GetComponent<Image>(), crouchBtn.GetComponent<Image>(), openBtn.gameObject);
 
@@ -601,8 +610,26 @@ namespace EchoMaze.Editor
                 session, pauseController, mazeGen,
                 menuPanel, hudRoot, pausePanel, quitBtn.gameObject, goPanel, vicPanel,
                 fadeVeil, pips, promptText, toastText, menuSeedText,
+                menuLightText, pauseLightText,
                 easyBtn.GetComponent<Image>(), medBtn.GetComponent<Image>(), hardBtn.GetComponent<Image>(),
                 goStats, vicStats);
+        }
+
+        private static Text CreateScreenLightRow(string prefix, Transform parent, Font font, float y, EchoMazeUIController ui)
+        {
+            Image bg = CreatePanel($"{prefix}LightBar", parent, new Color(0.06f, 0.11f, 0.13f, 0.85f));
+            bg.rectTransform.anchoredPosition = new Vector2(0f, y);
+            bg.rectTransform.sizeDelta = new Vector2(328f, 46f);
+            bg.raycastTarget = false;
+
+            Button downBtn = CreateSmallButton($"{prefix}LightDownButton", parent, font, new Vector2(-132f, y), new Vector2(60f, 46f), "-");
+            Button upBtn = CreateSmallButton($"{prefix}LightUpButton", parent, font, new Vector2(132f, y), new Vector2(60f, 46f), "+");
+            downBtn.GetComponentInChildren<Text>().fontSize = 24;
+            upBtn.GetComponentInChildren<Text>().fontSize = 24;
+            UnityEventTools.AddPersistentListener(downBtn.onClick, ui.OnLightDownClicked);
+            UnityEventTools.AddPersistentListener(upBtn.onClick, ui.OnLightUpClicked);
+
+            return CreateText($"{prefix}LightLabel", parent, font, 17, new Vector2(0f, y), new Vector2(196f, 42f), "LIGHT  45%", new Color(0.76f, 0.90f, 0.92f, 0.95f));
         }
 
         private static GameObject CreateFullOverlay(string name, Transform parent, Color bg)
